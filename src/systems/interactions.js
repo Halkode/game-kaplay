@@ -18,7 +18,7 @@ import { advanceTime } from "./timeAndLight.js";
 import { injurePart } from "./injuries.js";
 import { flickerLight } from "./animations.js";
 import { fadeOutAndGo } from "../ui/transitions.js";
-import { itemName } from "../data/items.js";
+import { itemName, itemWithArticle } from "../data/items.js";
 import { sfx } from "./sfx.js";
 
 const OPEN_STATES = ["aberta", "aberto", "on", "destrancada"];
@@ -77,7 +77,7 @@ async function defaultInteraction(ctx, action) {
         return ctx.exit();
     }
     if (action === "Pegar" && entity.item) {
-        return ctx.pickUp(entity.item, `Você guarda ${itemName(entity.item)}.`);
+        return ctx.pickUp(entity.item, `Você guarda ${itemWithArticle(entity.item)}.`);
     }
     if (action === "Abrir" || action === "Fechar") {
         ctx.setState(action === "Abrir" ? "aberta" : "fechada");
@@ -126,6 +126,7 @@ function createContext(scene, entity) {
         give: (id) => gameState.addItem(id),
         take: (id) => gameState.removeItem(id),
         itemName,
+        itemWithArticle,
 
         // ── Narrativa ──
         flag: (name) => !!gameState.flags[name],
@@ -168,7 +169,7 @@ function createContext(scene, entity) {
             sfx.pickup();
             if (!gameState.pickedUpItems.includes(key)) gameState.pickedUpItems.push(key);
             scene.removeEntity(entity.id);
-            if (text) await say(k, "INVENTÁRIO", text);
+            if (text) await say(k, "Inventário", text);
         },
 
         async toggleLight(on) {
@@ -201,7 +202,7 @@ function createContext(scene, entity) {
 
             if (exit.requires && !gameState.hasItem(exit.requires)) {
                 sfx.locked();
-                return ctx.say(exit.lockedText || `Está trancado. Você precisa de ${itemName(exit.requires)}.`);
+                return ctx.say(exit.lockedText || `Está trancado. Falta ${itemWithArticle(exit.requires)}.`);
             }
 
             await ctx.say(exit.text || `Você atravessa ${entity.label} e segue para o próximo cômodo.`);

@@ -308,8 +308,8 @@ function _spawnKey(k, panel, keyX, keyY, closeScene) {
 
         // Fecha a cena e sinaliza diálogo pendente para a sala de origem
         gameState.pendingDialog = {
-            title: "ITEM ENCONTRADO",
-            text: "Estava escondida atrás do livro marrom. Uma chave velha, enferrujada.",
+            title: "Chave velha",
+            text: "Atrás de um dos livros havia uma chave velha e enferrujada. Você guarda a chave.",
         };
         closeScene();
     });

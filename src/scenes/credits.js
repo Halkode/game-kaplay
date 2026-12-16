@@ -67,7 +67,7 @@ export function creditsScene(k) {
 
         // ── Resumo narrativo (cada linha separada) ────────────────────────────
         // Cada linha é medida para a seguinte começar logo abaixo (sem sobrepor).
-        let y = 68;
+        let y = 65;
         const summaryObjs = ending.summary.map((line) => {
             const opt = { font: FONT_BODY, size: 10, width: W - 30, align: "center", lineSpacing: 1 };
             const obj = k.add([
@@ -77,15 +77,16 @@ export function creditsScene(k) {
                 k.color(col(k, "text")),
                 k.opacity(0),
             ]);
-            y += Math.ceil(k.formatText({ text: line, ...opt }).height) + 3;
+            // obj.height já considera a quebra de linha pela largura.
+            y += Math.max(11, Math.ceil(obj.height || 11)) + 2;
             return obj;
         });
 
         // ── Dica de outro final ───────────────────────────────────────────────
         const hintObj = k.add([
             k.text(ending.hint, { font: FONT_BODY, size: 10, width: W - 20, align: "center" }),
-            k.pos(W / 2, H - 34),
-            k.anchor("center"),
+            k.pos(W / 2, Math.min(y + 4, H - 44)),
+            k.anchor("top"),
             k.color(col(k, "textDim")),
             k.opacity(0),
         ]);
@@ -121,7 +122,6 @@ export function creditsScene(k) {
         });
         restartBtn.onHoverEnd(() => {
             k.setCursor("default");
-        stopAmbience();
             restartBtn.color = col(k, "panel");
         });
         restartBtn.onClick(() => {

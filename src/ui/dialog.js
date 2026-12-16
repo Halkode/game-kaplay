@@ -40,8 +40,15 @@ function measure(k, txt) {
 
 /** Quebra um texto em páginas que cabem na caixa (por palavra, sem cortar no meio). */
 function paginate(k, content) {
+    // Linha em branco ("\n\n") sempre começa uma página nova.
+    const paragraphs = content.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+    return paragraphs.flatMap((p) => paginateParagraph(k, p));
+}
+
+function paginateParagraph(k, content) {
     if (measure(k, content) <= TEXT_MAX_H) return [content];
-    const words = content.split(" ");
+    // Quebra por palavra, mantendo as quebras de linha simples.
+    const words = content.split(/ +/);
     const pages = [];
     let cur = "";
     for (const w of words) {

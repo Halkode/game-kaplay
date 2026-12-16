@@ -25,8 +25,8 @@ export function playWindowJumpSequence(k, stateContext) {
 
     showDialog(
         k,
-        "Aproximação",
-        "Você caminha lentamente até a janela. Cada passo ecoa no quarto vazio. A noite lá fora parece esperar.",
+        "Janela",
+        "Você vai até a janela devagar. O assoalho range a cada passo. Lá fora, só escuro.",
         () => {
             stateContext.inDialog = false;
 
@@ -94,9 +94,9 @@ function _animateWindowOpening(k, windowOverlay, stateContext) {
     showDialogChain(
         k,
         [
-            { title: "Resolve", content: "Não há mais tempo para hesitar. A janela é a saída." },
-            { title: "Ação", content: "Você empurra o caixilho. Ele cede com um rangido." },
-            { title: "Vento", content: "Uma brisa fria invade o quarto. Está feito. Agora..." },
+            { title: "Janela", content: "Não dá mais para esperar. Se a porta não abre, sai por aqui." },
+            { title: "Janela", content: "Você força o caixilho. Ele sobe aos trancos, rangendo." },
+            { title: "Janela", content: "Um vento gelado entra no quarto. A janela está aberta." },
         ],
         () => {
             stateContext.inDialog = false;
@@ -153,14 +153,14 @@ function _playWindowJumpFadeOut(k, stateContext) {
         const impactSequence = [
             {
                 title: "Queda",
-                content: "Você salta. O ar gelado corta seu rosto. Por um momento, sente liberdade.",
+                content: "Você pula. O ar frio bate no rosto e, por um segundo, você se sente livre.",
                 onShow: () => {
                     // Sem dano durante queda
                 }
             },
             {
-                title: "Impacto",
-                content: "Seu pé bate em algo sólido — o telhado inferior.",
+                title: "Telhado",
+                content: "Seus pés batem no telhado de baixo, com força.",
                 onShow: () => {
                     injurePart("rightLeg", 45, "fracture", { force: true, showDialog: false });
                     injurePart("leftLeg", 35, "sprain", { force: true, showDialog: false });
@@ -169,8 +169,8 @@ function _playWindowJumpFadeOut(k, stateContext) {
                 }
             },
             {
-                title: "Desastre",
-                content: "Mas o impacto é forte demais. Telhas antigas cedem sob seu peso.",
+                title: "Telhado",
+                content: "As telhas velhas não aguentam. Elas quebram sob o seu peso.",
                 onShow: () => {
                     injurePart("torso", 40, "laceration", { force: true, showDialog: false });
                     injurePart("leftArm", 25, "bruise", { force: true, showDialog: false });
@@ -179,8 +179,8 @@ function _playWindowJumpFadeOut(k, stateContext) {
                 }
             },
             {
-                title: "Dor",
-                content: "Você escorrega. Seus dedos arranhão a madeira podre enquanto cai.",
+                title: "Telhado",
+                content: "Você escorrega. Seus dedos arranham a madeira podre, mas não seguram nada.",
                 onShow: () => {
                     injurePart("head", 30, "laceration", { force: true, showDialog: false });
                     injurePart("rightArm", 20, "laceration", { force: true, showDialog: false });
@@ -203,18 +203,25 @@ function _playWindowJumpFadeOut(k, stateContext) {
  * O fadeOverlay da etapa anterior ainda existe com opacidade 1 — não criamos outro.
  * O roomScene.js cuida do fade-in ao entrar na cozinha.
  */
+/** "Perna direita: Fratura" -> "fratura na perna direita" */
+function _injuryPhrase(line) {
+    const [part, wound] = line.split(": ").map((t) => t.toLowerCase());
+    const prep = /^(tórax|braço)/.test(part) ? "no" : "na";
+    return `${wound} ${prep} ${part}`;
+}
+
 function _playWindowJumpFadeIn(k, stateContext) {
     stateContext.inDialog = true;
 
     const injuries = getInjurySummary();
     const injuryText = injuries.length > 0
-        ? `Seu corpo dói em vários lugares:\n${injuries.join("\n")}`
-        : "Você conseguiu de alguma forma sair ileso.";
+        ? `Você sente ${injuries.map(_injuryPhrase).join(", ")}.`
+        : "Por algum milagre, você não se machucou.";
 
     showDialog(
         k,
-        "Despertar",
-        `Você acorda em um piso frio. A cozinha do andar inferior...\n\n${injuryText}`,
+        "Cozinha",
+        `Você acorda no chão frio da cozinha, no andar de baixo.\n\n${injuryText}`,
         () => {
             stateContext.inDialog = false;
             gameState.pendingDialog = null;
