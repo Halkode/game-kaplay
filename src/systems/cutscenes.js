@@ -95,7 +95,7 @@ function _animateWindowOpening(k, windowOverlay, stateContext) {
         k,
         [
             { title: "Janela", content: "Não dá mais para esperar. Se a porta não abre, sai por aqui." },
-            { title: "Janela", content: "Você força o caixilho. Ele sobe aos trancos, rangendo." },
+            { title: "Janela", content: "Você força o trinco. As duas folhas se abrem para fora, rangendo." },
             { title: "Janela", content: "Um vento gelado entra no quarto. A janela está aberta." },
         ],
         () => {
@@ -114,7 +114,7 @@ function _animateWindowOpening(k, windowOverlay, stateContext) {
                 ]);
             }
 
-            k.wait(1.2, () => {
+            k.wait(2, () => {
                 // Destruir completamente o overlay ANTES de fazer fadeOut
                 if (windowOverlay.exists()) {
                     k.destroy(windowOverlay);
