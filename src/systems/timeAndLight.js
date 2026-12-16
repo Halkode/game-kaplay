@@ -8,7 +8,7 @@ import { updateInjuries } from "./injuries.js";
 // ── Constantes ────────────────────────────────────────────────────────────────
 const DARK_START = 1140; // 19:00 — começa a escurecer
 const DARK_FULL = 1260; // 21:00 — escuridão máxima já atingida
-const MAX_DARKNESS = 0.58; // opacidade máxima da película escura (0–1)
+const MAX_DARKNESS = 0.4; // opacidade máxima da película; a arte nova já é noturna
 
 // ─────────────────────────────────────────────────────────────────────────────
 
