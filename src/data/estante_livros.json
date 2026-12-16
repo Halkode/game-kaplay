@@ -1,0 +1,137 @@
+[
+ {
+  "id": "atlas",
+  "shelf": 0,
+  "x": 40,
+  "w": 16,
+  "h": 50,
+  "bottom": 74,
+  "secret": false
+ },
+ {
+  "id": "biblia",
+  "shelf": 0,
+  "x": 57,
+  "w": 13,
+  "h": 44,
+  "bottom": 74,
+  "secret": false
+ },
+ {
+  "id": "receitas",
+  "shelf": 0,
+  "x": 71,
+  "w": 11,
+  "h": 38,
+  "bottom": 74,
+  "secret": false
+ },
+ {
+  "id": "enciclopedia_a",
+  "shelf": 0,
+  "x": 82,
+  "w": 14,
+  "h": 48,
+  "bottom": 74,
+  "secret": false
+ },
+ {
+  "id": "enciclopedia_b",
+  "shelf": 0,
+  "x": 96,
+  "w": 14,
+  "h": 48,
+  "bottom": 74,
+  "secret": false
+ },
+ {
+  "id": "diario_bordo",
+  "shelf": 0,
+  "x": 110,
+  "w": 10,
+  "h": 40,
+  "bottom": 74,
+  "secret": false
+ },
+ {
+  "id": "poesia",
+  "shelf": 0,
+  "x": 120,
+  "w": 9,
+  "h": 36,
+  "bottom": 74,
+  "secret": false
+ },
+ {
+  "id": "romance",
+  "shelf": 0,
+  "x": 130,
+  "w": 12,
+  "h": 42,
+  "bottom": 74,
+  "secret": false
+ },
+ {
+  "id": "medicina",
+  "shelf": 1,
+  "x": 40,
+  "w": 16,
+  "h": 50,
+  "bottom": 138,
+  "secret": false
+ },
+ {
+  "id": "sem_titulo",
+  "shelf": 1,
+  "x": 62,
+  "w": 13,
+  "h": 42,
+  "bottom": 138,
+  "secret": true
+ },
+ {
+  "id": "album",
+  "shelf": 1,
+  "x": 81,
+  "w": 18,
+  "h": 46,
+  "bottom": 138,
+  "secret": false
+ },
+ {
+  "id": "contos",
+  "shelf": 1,
+  "x": 99,
+  "w": 10,
+  "h": 38,
+  "bottom": 138,
+  "secret": false
+ },
+ {
+  "id": "listas",
+  "shelf": 1,
+  "x": 109,
+  "w": 11,
+  "h": 44,
+  "bottom": 138,
+  "secret": false
+ },
+ {
+  "id": "psiquiatria",
+  "shelf": 1,
+  "x": 126,
+  "w": 14,
+  "h": 48,
+  "bottom": 138,
+  "secret": false
+ },
+ {
+  "id": "biblia_infantil",
+  "shelf": 1,
+  "x": 146,
+  "w": 12,
+  "h": 34,
+  "bottom": 138,
+  "secret": false
+ }
+]

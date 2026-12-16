@@ -15,6 +15,7 @@ from paredes import ROOMS          # noqa: E402
 from objetos import registry as objetos      # noqa: E402
 from itens import registry as itens          # noqa: E402
 from cenas import CENAS                      # noqa: E402
+import minigame_estante                      # noqa: E402
 
 OUT = os.path.normpath(os.path.join(HERE, "..", "..", "src", "assets", "sprites", "pixel"))
 
@@ -38,6 +39,8 @@ def main():
         d = os.path.join(OUT, "cenas")
         os.makedirs(d, exist_ok=True)
         fn().save(os.path.join(d, name + ".png"), optimize=True); n += 1
+    dados = os.path.normpath(os.path.join(HERE, "..", "..", "src", "data", "estante_livros.json"))
+    n += minigame_estante.gerar(save, dados)
     print(f"{n} imagens em {OUT}")
 
 
