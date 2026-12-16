@@ -15,6 +15,8 @@ import { gameState } from "../core/state.js";
 import { resolveSprite, reportMissingSprites } from "../assets/loader.js";
 import { navigationConfig, applyNavigationConfig } from "../config/navigation.js";
 import { VIEW_WIDTH, VIEW_HEIGHT } from "../config/game.js";
+import { col, FONT_BODY } from "../ui/theme.js";
+import { sfx, startAmbience } from "../systems/sfx.js";
 
 const DEFAULT_ROOM_WIDTH = VIEW_WIDTH * 4; // 4 paredes de 240px
 const FLOOR_HEIGHT = 40;
@@ -61,6 +63,31 @@ export function registerRoomScene(k, roomDef) {
         applyNavigationConfig(navigationConfig.getActive(gameState.settings.controlMode), ui);
         setupLighting(k, room.id);
         setupHUD(k, ui);
+        startAmbience();
+
+        // Vinheta (bordas escuras) entre a escuridão da sala (z 900) e o HUD (z 1000)
+        k.add([k.sprite("vinheta"), k.pos(0, 0), k.fixed(), k.z(950)]);
+
+        // Poeira no ar: alguns pontos claros que flutuam devagar (a casa parece "respirar")
+        for (let i = 0; i < 14; i++) {
+            const mote = k.add([
+                k.rect(1, 1),
+                k.pos(k.rand(0, VIEW_WIDTH), k.rand(20, VIEW_HEIGHT - 10)),
+                k.color(col(k, "text")),
+                k.opacity(0),
+                k.fixed(),
+                k.z(940),
+            ]);
+            const speed = k.rand(1.5, 4);
+            const phase = k.rand(0, Math.PI * 2);
+            const maxOp = k.rand(0.15, 0.4);
+            mote.onUpdate(() => {
+                mote.pos.y -= speed * k.dt();
+                mote.pos.x += Math.sin(k.time() * 0.7 + phase) * 2 * k.dt();
+                mote.opacity = maxOp * (0.5 + 0.5 * Math.sin(k.time() * 1.3 + phase));
+                if (mote.pos.y < 18) { mote.pos.y = VIEW_HEIGHT - 4; mote.pos.x = k.rand(0, VIEW_WIDTH); }
+            });
+        }
 
         if (gameState.pendingDialog) {
             const pd = gameState.pendingDialog;
@@ -156,17 +183,37 @@ export function registerRoomScene(k, roomDef) {
             root.hidden = isHidden(entity);
 
             if (entity.actions?.length) {
-                node.tooltip = k.add([
-                    k.text(entity.label || "", { size: 6 }),
-                    k.pos(0, 0),
-                    k.fixed(),
-                    k.z(5000),
-                    k.color(255, 240, 180),
-                    k.opacity(0),
-                ]);
+                node.tooltip = makeTooltip(entity.label || "");
                 root.onDestroy(() => node.tooltip.destroy());
             }
         }
+
+        /** Etiqueta com o nome do objeto: pílula escura com texto cor de vela. */
+        function makeTooltip(label) {
+            const w = Math.ceil(k.formatText({ text: label, font: FONT_BODY, size: 10 }).width) + 8;
+            const tip = k.add([
+                k.rect(w, 11),
+                k.pos(0, 0),
+                k.anchor("bot"),
+                k.color(col(k, "ink")),
+                k.fixed(),
+                k.z(5000),
+            ]);
+            tip.add([k.rect(w - 2, 9), k.anchor("bot"), k.pos(0, -1), k.color(col(k, "panel2"))]);
+            tip.add([k.text(label, { font: FONT_BODY, size: 10 }), k.anchor("bot"), k.pos(0, -1), k.color(col(k, "candle"))]);
+            tip.hidden = true;
+            return tip;
+        }
+
+        // Contorno pulsante em volta do objeto sob o mouse: mostra "isso é clicável".
+        const highlight = k.add([
+            k.rect(1, 1, { fill: false }),
+            k.pos(0, 0),
+            k.outline(1, col(k, "candle")),
+            k.opacity(0),
+            k.z(899),
+        ]);
+        highlight.hidden = true;
 
         function refresh() {
             for (const node of nodes.values()) {
@@ -219,14 +266,40 @@ export function registerRoomScene(k, roomDef) {
         let hovered = null;
         k.onUpdate(() => {
             const mouse = k.mousePos();
-            const current = isBlocked() ? null : getEntityUnderMouse(mouse);
+            // Com o menu de ações aberto, o objeto escolhido continua destacado.
+            const current = ui.activeMenu ? (ui.menuTarget ?? null) : isBlocked() ? null : getEntityUnderMouse(mouse);
             if (current !== hovered) {
-                if (hovered?.tooltip?.exists()) hovered.tooltip.opacity = 0;
-                if (current) current.tooltip.opacity = 1;
-                k.setCursor(current ? "pointer" : "default");
+                if (hovered?.tooltip?.exists()) hovered.tooltip.hidden = true;
+                if (current) {
+                    current.tooltip.hidden = false;
+                    if (!ui.activeMenu) sfx.hover();
+                }
+                if (!ui.activeMenu) k.setCursor(current ? "pointer" : "default");
                 hovered = current;
             }
-            if (hovered?.tooltip?.exists()) hovered.tooltip.pos = k.vec2(mouse.x + 10, mouse.y - 14);
+            highlight.hidden = !hovered;
+            if (hovered) {
+                const { entity, root } = hovered;
+                highlight.pos = k.vec2(Math.round(root.pos.x) - 2, Math.round(root.pos.y) - 2);
+                highlight.width = entity.w + 4;
+                highlight.height = entity.h + 4;
+                highlight.opacity = 0.55 + 0.35 * Math.sin(k.time() * 5);
+                // Etiqueta fica em cima do objeto (ou embaixo, se não couber), sem sair da tela
+                const sp = k.toScreen(root.pos);
+                const tw = hovered.tooltip.width;
+                let ty = Math.round(sp.y) - 3;
+                if (ty < 30) ty = Math.round(sp.y + entity.h) + 14;
+                const tx = k.clamp(Math.round(sp.x + entity.w / 2), tw / 2 + 2, k.width() - tw / 2 - 2);
+                hovered.tooltip.pos = k.vec2(Math.round(tx), Math.min(ty, k.height() - 2));
+            }
+        });
+
+        k.onKeyPress("escape", () => {
+            if (ui.activeMenu) {
+                ui.activeMenu.destroy();
+                ui.activeMenu = null;
+                sfx.close();
+            }
         });
 
         k.onClick(() => {
@@ -234,6 +307,7 @@ export function registerRoomScene(k, roomDef) {
                 if (!ui.activeMenu.isHovering()) {
                     ui.activeMenu.destroy();
                     ui.activeMenu = null;
+                    sfx.close();
                 }
                 return;
             }
@@ -246,16 +320,19 @@ export function registerRoomScene(k, roomDef) {
             const mX = k.clamp(sp.x + hit.entity.w / 2, EDGE, k.width() - EDGE);
             const mY = k.clamp(sp.y + hit.entity.h / 2, EDGE, k.height() - EDGE);
 
+            const anchor = { x: sp.x, y: sp.y, w: hit.entity.w, h: hit.entity.h };
+            ui.menuTarget = hit;
             ui.activeMenu = createRadialMenu(k, k.vec2(mX, mY), getAvailableActions(room, hit.entity), (action) => {
                 ui.activeMenu = null;
                 runInteraction(scene, hit.entity, action);
-            });
+            }, null, anchor);
         });
 
         // ── Câmera ──
         let camX = gameState.savedCamX ?? VIEW_WIDTH / 2;
         gameState.savedCamX = null;
         const camY = VIEW_HEIGHT / 2;
+        let shownX = camX; // posição real da câmera, que persegue camX com suavidade
         k.setCamPos(camX, camY);
 
         if (ui.navigationConfig.enableKeyboardScroll) {
@@ -282,7 +359,13 @@ export function registerRoomScene(k, roomDef) {
             }
             if (!wrap) camX = k.clamp(camX, VIEW_WIDTH / 2, ROOM_WIDTH - VIEW_WIDTH / 2);
             // Cutscenes podem mover a câmera diretamente; só reescreve quando o jogador controla.
-            if (!ui.leaving) k.setCamPos(camX, camY);
+            if (!ui.leaving) {
+                // Suaviza o movimento (sem "tranco" ao começar e parar de girar).
+                // Arredonda para pixel inteiro: assim a pixel art não treme.
+                shownX += (camX - shownX) * Math.min(1, k.dt() * 10);
+                if (Math.abs(camX - shownX) < 0.3) shownX = camX;
+                k.setCamPos(Math.round(shownX), camY);
+            }
         });
     });
 }

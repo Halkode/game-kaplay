@@ -1,6 +1,7 @@
 import kaplay from "kaplay";
 import { loadAllSprites } from "./assets/loader.js";
 import { registerScenes } from "./scenes/registerScenes.js";
+import { loadFonts, loadIcons, installPixelText } from "./ui/theme.js";
 import { VIEW_WIDTH, VIEW_HEIGHT, SCALE, START_SCENE } from "./config/game.js";
 import cursorUrl from "./assets/cursores/cursor.png?url";
 import pointerUrl from "./assets/cursores/pointer.png?url";
@@ -15,6 +16,9 @@ const k = kaplay({
 });
 
 loadAllSprites(k);
+loadFonts(k);
+loadIcons(k);
+installPixelText(k); // todo k.text() passa a usar as fontes pixel do jogo
 registerScenes(k);
 
 // Cursores customizados (URLs resolvidas pelo Vite, funcionam em qualquer subpasta)

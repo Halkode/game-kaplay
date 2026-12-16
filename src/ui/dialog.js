@@ -2,106 +2,176 @@
 //
 // Exports:
 //   showDialog(k, title, content, onEnd)
-//     Diálogo simples com typewriter. Clique avança/finaliza.
+//     Diálogo simples com typewriter. Clique (ou Espaço/Enter) avança/finaliza.
 //
 //   showDialogChain(k, pages, onEnd)
 //     Sequência de diálogos automáticos. pages = [{title, content}, ...]
 //
 //   showChoiceDialog(k, title, content, choices, onChoice)
-//     Diálogo com botões de escolha. choices = [{label, value}, ...]
-//     onChoice(value) é chamado com o valor da opção escolhida.
+//     Diálogo com opções em lista. choices = [{label, value}, ...]
+//     Clique na opção ou tecla 1, 2, 3...
+//
+// Visual: painel com borda de latão, título numa aba em cima da caixa,
+// texto em fonte pixel, letras aparecendo com som e pausas na pontuação.
+// Texto longo demais para a caixa é quebrado em páginas automaticamente.
 
-// ── Utilitário interno ──────────────────────────────────────────────────────
+import { addPanel, col, FONT_BODY, FONT_TITLE } from "./theme.js";
+import { sfx } from "../systems/sfx.js";
 
-function _buildBox(k) {
-    const box = k.add([
-        k.rect(k.width() - 20, 54, { radius: 4 }),
-        k.pos(10, k.height() - 64),
-        k.color(8, 8, 14),
-        k.outline(2, k.Color.fromHex("#c8b090")),
-        k.fixed(),
-        k.z(10000),
-        k.area(),
-        "dialog",
-    ]);
-    return box;
+const MARGIN = 6;            // distância da caixa até a borda da tela
+const BOX_H = 50;
+const PAD = 7;               // respiro interno
+const LINE_GAP = 1;
+const TEXT_MAX_H = BOX_H - PAD * 2 + 2;
+
+// Ritmo do typewriter (segundos por letra) e pausas de respiração.
+const CHAR_DELAY = 0.022;
+const PAUSES = { ".": 0.22, "!": 0.22, "?": 0.22, ",": 0.09, ";": 0.12, ":": 0.12, "…": 0.3 };
+
+// ── Utilitários internos ────────────────────────────────────────────────────
+
+function textWidth(k) {
+    return k.width() - MARGIN * 2 - PAD * 2;
 }
 
-function _addTitle(k, box, title) {
-    box.add([
-        k.text(title, { size: 7 }),
-        k.pos(6, 4),
-        k.color(255, 220, 100),
-    ]);
+function measure(k, txt) {
+    return k.formatText({ text: txt, font: FONT_BODY, size: 10, width: textWidth(k), lineSpacing: LINE_GAP }).height;
 }
 
-function _typewrite(k, box, content, onFinish) {
+/** Quebra um texto em páginas que cabem na caixa (por palavra, sem cortar no meio). */
+function paginate(k, content) {
+    if (measure(k, content) <= TEXT_MAX_H) return [content];
+    const words = content.split(" ");
+    const pages = [];
+    let cur = "";
+    for (const w of words) {
+        const next = cur ? `${cur} ${w}` : w;
+        if (cur && measure(k, next) > TEXT_MAX_H) {
+            pages.push(cur);
+            cur = w;
+        } else {
+            cur = next;
+        }
+    }
+    if (cur) pages.push(cur);
+    return pages;
+}
+
+/** Aba com o título, presa em cima da caixa (como uma etiqueta). */
+function addTitleTab(k, box, title) {
+    if (!title) return;
+    const w = Math.ceil(k.formatText({ text: title, font: FONT_TITLE, size: 10 }).width) + 10;
+    const tab = box.add([k.rect(w, 11), k.pos(PAD - 2, -9), k.color(col(k, "ink"))]);
+    tab.add([k.rect(w - 2, 10), k.pos(1, 1), k.color(col(k, "brass"))]);
+    tab.add([k.rect(w - 4, 9), k.pos(2, 2), k.color(col(k, "panel2"))]);
+    tab.add([k.text(title, { font: FONT_TITLE, size: 10 }), k.pos(5, 2), k.color(col(k, "candle"))]);
+}
+
+/** Triângulo que balança no canto: "pode continuar". */
+function addContinueHint(k, box) {
+    const hint = box.add([
+        k.polygon([k.vec2(0, 0), k.vec2(6, 0), k.vec2(3, 3)]),
+        k.pos(box.width - PAD - 6, BOX_H - 8),
+        k.color(col(k, "candle")),
+        k.opacity(0),
+    ]);
+    const baseY = hint.pos.y;
+    hint.onUpdate(() => {
+        hint.pos.y = baseY + Math.round(Math.sin(k.time() * 6));
+    });
+    return hint;
+}
+
+function typewrite(k, box, content, onFinish) {
     const contentText = box.add([
-        k.text("", { size: 6, width: k.width() - 32 }),
-        k.pos(6, 16),
-        k.color(240, 235, 225),
+        k.text("", { font: FONT_BODY, size: 10, width: textWidth(k), lineSpacing: LINE_GAP }),
+        k.pos(PAD, PAD - 1),
+        k.color(col(k, "text")),
     ]);
 
     let count = 0;
-    const total = content.length;
+    let wait = 0.08; // pequeno respiro antes da primeira letra
     let finished = false;
 
-    const timer = k.loop(0.028, () => {
-        count = Math.min(count + 1, total);
-        contentText.text = content.substring(0, count);
-        if (count >= total) {
-            timer.cancel();
-            finished = true;
-            if (onFinish) onFinish();
+    function finish() {
+        if (finished) return;
+        finished = true;
+        count = content.length;
+        contentText.text = content;
+        if (onFinish) onFinish();
+    }
+
+    contentText.onUpdate(() => {
+        if (finished) return;
+        wait -= k.dt();
+        while (wait <= 0 && !finished) {
+            const ch = content[count];
+            count += 1;
+            contentText.text = content.substring(0, count);
+            if (ch && ch !== " " && count % 2 === 0) sfx.blip();
+            wait += CHAR_DELAY + (PAUSES[ch] ?? 0);
+            if (count >= content.length) finish();
         }
     });
 
-    // Retorna função para "pular" o typewriter
     return {
-        skip() {
-            if (!finished) {
-                timer.cancel();
-                count = total;
-                contentText.text = content;
-                finished = true;
-                if (onFinish) onFinish();
-            }
-        },
+        skip: finish,
         get done() { return finished; },
     };
+}
+
+/** Escuta clique, Espaço e Enter enquanto o diálogo existir. */
+function onAdvance(k, box, fn) {
+    const handlers = [
+        k.onClick(fn),
+        k.onKeyPress("space", fn),
+        k.onKeyPress("enter", fn),
+    ];
+    box.onDestroy(() => handlers.forEach((h) => h.cancel()));
+}
+
+/** Entrada suave: a caixa sobe 4px enquanto aparece. */
+function popIn(k, box) {
+    const y = box.pos.y;
+    box.pos.y = y + 4;
+    k.tween(y + 4, y, 0.12, (v) => { if (box.exists()) box.pos.y = Math.round(v); }, k.easings.easeOutQuad);
 }
 
 // ── API PÚBLICA ─────────────────────────────────────────────────────────────
 
 /**
  * Diálogo simples com typewriter. Clique avança/finaliza.
+ * Se o texto não couber, vira várias páginas com o mesmo título.
  * @param {function} [onShow] — callback executado imediatamente ao exibir o diálogo
  */
 export function showDialog(k, title, content, onEnd, onShow) {
     if (onShow) onShow();
+    const pages = paginate(k, String(content ?? ""));
 
-    const box = _buildBox(k);
-    _addTitle(k, box, title);
-    const tw = _typewrite(k, box, content);
+    function showPage(i) {
+        const box = addPanel(k, {
+            w: k.width() - MARGIN * 2,
+            h: BOX_H,
+            pos: k.vec2(MARGIN, k.height() - BOX_H - MARGIN),
+            tags: ["dialog"],
+        });
+        popIn(k, box);
+        addTitleTab(k, box, title);
+        const hint = addContinueHint(k, box);
+        const tw = typewrite(k, box, pages[i], () => { hint.opacity = 1; });
 
-    // Indicador "▶" piscante no canto inferior direito (aparece ao terminar)
-    const arrow = box.add([
-        k.text("▶", { size: 5 }),
-        k.pos(k.width() - 38, 44),
-        k.color(255, 220, 100),
-        k.opacity(0),
-    ]);
-    k.loop(0.5, () => {
-        if (!box.exists()) return;
-        if (tw.done) arrow.opacity = arrow.opacity > 0 ? 0 : 1;
-    });
-
-    const listener = k.onClick(() => {
-        if (!tw.done) { tw.skip(); return; }
-        k.destroy(box);
-        listener.cancel();
-        if (onEnd) onEnd();
-    });
+        let ready = false;
+        k.wait(0.05, () => { ready = true; }); // o clique que abriu não fecha na hora
+        onAdvance(k, box, () => {
+            if (!ready || !box.exists()) return;
+            if (!tw.done) { tw.skip(); return; }
+            sfx.click();
+            box.destroy();
+            if (i + 1 < pages.length) showPage(i + 1);
+            else if (onEnd) onEnd();
+        });
+    }
+    showPage(0);
 }
 
 /**
@@ -127,59 +197,82 @@ export function showDialogChain(k, pages, onEnd) {
  * onChoice(value) é chamado quando o jogador escolhe.
  */
 export function showChoiceDialog(k, title, content, choices, onChoice) {
-    const box = _buildBox(k);
+    const ROW_H = 11;
+    const textH = Math.ceil(measure(k, content));
+    const h = PAD + textH + 4 + choices.length * ROW_H + PAD - 2;
+    const w = k.width() - MARGIN * 2;
 
-    // Caixa um pouco mais alta para comportar os botões
-    // Reposiciona e redimensiona dynamicamente
-    box.pos.y = k.height() - 74;
+    const box = addPanel(k, {
+        w,
+        h,
+        pos: k.vec2(MARGIN, k.height() - h - MARGIN),
+        tags: ["dialog", "choiceDialog"],
+    });
+    popIn(k, box);
+    addTitleTab(k, box, title);
 
-    _addTitle(k, box, title);
-
-    // Texto (sem typewriter para não atrasar a escolha)
     box.add([
-        k.text(content, { size: 6, width: k.width() - 32 }),
-        k.pos(6, 15),
-        k.color(240, 235, 225),
+        k.text(content, { font: FONT_BODY, size: 10, width: textWidth(k), lineSpacing: LINE_GAP }),
+        k.pos(PAD, PAD - 1),
+        k.color(col(k, "text")),
     ]);
 
-    // Botões de escolha
-    const BTN_W = Math.floor((k.width() - 28 - (choices.length - 1) * 4) / choices.length);
-    const BTN_H = 13;
-    const BTN_Y = 42;
+    // Divisória entre a fala e as opções
+    const rowsY = PAD + textH + 2;
+    box.add([k.rect(w - PAD * 2, 1), k.pos(PAD, rowsY), k.color(col(k, "line"))]);
+
+    let chosen = false;
+    function choose(choice) {
+        if (chosen) return;
+        chosen = true;
+        sfx.click();
+        k.setCursor("default");
+        box.destroy();
+        if (onChoice) onChoice(choice.value);
+    }
+
+    let ready = false;
+    k.wait(0.1, () => { ready = true; });
 
     choices.forEach((choice, i) => {
-        const btnX = 4 + i * (BTN_W + 4);
-
-        const btn = box.add([
-            k.rect(BTN_W, BTN_H, { radius: 2 }),
-            k.pos(btnX, BTN_Y),
-            k.color(k.Color.fromHex("#2a2040")),
-            k.outline(1, k.Color.fromHex("#9080c0")),
+        const row = box.add([
+            k.rect(w - PAD * 2 + 4, ROW_H - 1),
+            k.pos(PAD - 2, rowsY + 3 + i * ROW_H),
+            k.color(col(k, "panel")),
             k.area(),
+            "choiceRow",
+        ]);
+        const num = row.add([
+            k.text(`${i + 1}`, { font: FONT_TITLE, size: 10 }),
+            k.pos(3, 0),
+            k.color(col(k, "candleDim")),
+        ]);
+        const label = row.add([
+            k.text(choice.label, { font: FONT_BODY, size: 10 }),
+            k.pos(12, 1),
+            k.color(col(k, "textDim")),
         ]);
 
-        btn.add([
-            k.text(choice.label, { size: 5, width: BTN_W - 4 }),
-            k.pos(BTN_W / 2, BTN_H / 2),
-            k.anchor("center"),
-            k.color(220, 210, 255),
-        ]);
-
-        btn.onHover(() => {
-            btn.color = k.Color.fromHex("#4a3870");
+        row.onHover(() => {
+            row.color = col(k, "panel2");
+            label.color = col(k, "text");
+            num.color = col(k, "candle");
             k.setCursor("pointer");
+            sfx.hover();
         });
-        btn.onHoverEnd(() => {
-            btn.color = k.Color.fromHex("#2a2040");
+        row.onHoverEnd(() => {
+            row.color = col(k, "panel");
+            label.color = col(k, "textDim");
+            num.color = col(k, "candleDim");
             k.setCursor("default");
         });
-
-        btn.onClick(() => {
-            k.destroy(box);
-            k.setCursor("default");
-            if (onChoice) onChoice(choice.value);
-        });
+        row.onClick(() => { if (ready) choose(choice); });
     });
+
+    // Teclas 1..n escolhem direto
+    const keyHandlers = choices.slice(0, 9).map((choice, i) =>
+        k.onKeyPress(String(i + 1), () => { if (ready) choose(choice); }));
+    box.onDestroy(() => keyHandlers.forEach((h) => h.cancel()));
 }
 
 // ── Versões com Promise (usadas pelo sistema de interações) ─────────────────

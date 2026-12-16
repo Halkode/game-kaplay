@@ -4,6 +4,8 @@ import { showHealthPanel } from "./health.js";
 import { getFormattedTime } from "../systems/timeAndLight.js";
 import { gameState } from "../core/state.js";
 import { navigationConfig } from "../config/navigation.js";
+import { col } from "./theme.js";
+import { sfx } from "../systems/sfx.js";
 
 // Inicializa os elementos visuais fixos que ficam por cima da sala
 export function setupHUD(k, stateContext) {
@@ -16,30 +18,33 @@ export function setupHUD(k, stateContext) {
     k.add([
         k.rect(240, 18),
         k.pos(0, 0),
-        k.color(15, 15, 20),
-        k.opacity(0.85),
+        k.color(col(k, "ink")),
+        k.opacity(0.88),
         k.fixed(),
         k.z(1000)
     ]);
+    // Fio de latão embaixo da barra
+    k.add([k.rect(240, 1), k.pos(0, 18), k.color(col(k, "brass")), k.opacity(0.6), k.fixed(), k.z(1000)]);
+
+    // Botão do HUD: quadradinho escuro com ícone pixel; acende em latão no hover.
+    const iconButton = (x, icon) => {
+        const btn = k.add([
+            k.rect(14, 14),
+            k.pos(x, 9),
+            k.color(col(k, "panel")),
+            k.anchor("center"),
+            k.fixed(),
+            k.z(1001),
+            k.area(),
+        ]);
+        btn.add([k.sprite(`icone_${icon}`), k.anchor("center")]);
+        btn.onHover(() => { k.setCursor("pointer"); btn.color = col(k, "panel2"); sfx.hover(); });
+        btn.onHoverEnd(() => { k.setCursor("default"); btn.color = col(k, "panel"); });
+        return btn;
+    };
 
     // BOTÃO DE CONFIGURAÇÕES (ENGRENAGEM) - Esquerda
-    const settingsBtn = k.add([
-        k.rect(14, 14, { radius: 2 }),
-        k.pos(12, 9), 
-        k.color(30, 30, 40),
-        k.anchor("center"),
-        k.fixed(),
-        k.z(1001),
-        k.area(),
-    ]);
-    settingsBtn.add([
-        k.text("⚙", { size: 10 }), 
-        k.anchor("center"),
-        k.color(200, 200, 200)
-    ]);
-
-    settingsBtn.onHover(() => { k.setCursor("pointer"); settingsBtn.color = k.Color.fromHex("#555566"); });
-    settingsBtn.onHoverEnd(() => { k.setCursor("default"); settingsBtn.color = k.Color.fromHex("#1e1e28"); });
+    const settingsBtn = iconButton(12, "engrenagem");
     settingsBtn.onClick(() => {
         if (!stateContext.activeMenu && !stateContext.inDialog && !stateContext.inSettings) {
             stateContext.inSettings = true;
@@ -55,7 +60,7 @@ export function setupHUD(k, stateContext) {
         k.text(getFormattedTime(), { size: 10 }),
         k.pos(120, 9), // Topo centro
         k.anchor("center"),
-        k.color(220, 220, 230),
+        k.color(col(k, "text")),
         k.fixed(),
         k.z(1001), 
     ]);
@@ -64,23 +69,7 @@ export function setupHUD(k, stateContext) {
     });
 
     // BOTÃO DE SAÚDE (CORAÇÃO) - Direita
-    const healthBtn = k.add([
-        k.rect(16, 14, { radius: 2 }),
-        k.pos(200, 9),
-        k.color(30, 20, 20),
-        k.anchor("center"),
-        k.fixed(),
-        k.z(1001),
-        k.area()
-    ]);
-    healthBtn.add([
-        k.text("❤", { size: 9 }),
-        k.anchor("center"),
-        k.color(200, 50, 50)
-    ]);
-
-    healthBtn.onHover(() => { k.setCursor("pointer"); healthBtn.color = k.Color.fromHex("#4a2020"); });
-    healthBtn.onHoverEnd(() => { k.setCursor("default"); healthBtn.color = k.Color.fromHex("#1e1414"); });
+    const healthBtn = iconButton(205, "coracao");
     healthBtn.onClick(() => {
         if (!stateContext.activeMenu && !stateContext.inDialog && !stateContext.inSettings) {
             const hPanel = showHealthPanel(k);
