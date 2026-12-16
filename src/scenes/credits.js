@@ -2,7 +2,7 @@
 // Mostra qual final foi alcançado, um resumo narrativo e botão para recomeçar.
 
 import { gameState, resetGameState } from "../core/state.js";
-import { ENDINGS, DEFAULT_ENDING } from "../data/endings.js";
+import { ENDINGS, DEFAULT_ENDING, EVIDENCE, countEvidence } from "../data/endings.js";
 import { col, FONT_BODY } from "../ui/theme.js";
 import { sfx, stopAmbience } from "../systems/sfx.js";
 
@@ -36,6 +36,19 @@ export function creditsScene(k) {
             k.pos(10, 20),
             k.color(k.Color.fromHex(ending.color)),
             k.opacity(0.5),
+        ]);
+
+        // ── Provas encontradas (pequeno, no topo) ─────────────────────────────
+        const found = countEvidence(gameState);
+        const evidenceText = found === EVIDENCE.length
+            ? `Provas: ${found} de ${EVIDENCE.length}. A clínica D.M. não tem como negar.`
+            : `Provas encontradas: ${found} de ${EVIDENCE.length}`;
+        const evidenceObj = k.add([
+            k.text(evidenceText, { font: FONT_BODY, size: 10 }),
+            k.pos(W / 2, 11),
+            k.anchor("center"),
+            k.color(col(k, "textDim")),
+            k.opacity(0),
         ]);
 
         // ── TAG do final ──────────────────────────────────────────────────────
@@ -131,7 +144,7 @@ export function creditsScene(k) {
         });
 
         // ── Animação de entrada em cascata ────────────────────────────────────
-        const allObjs = [tagObj, nameObj, divObj, ...summaryObjs, hintObj, restartBtn];
+        const allObjs = [evidenceObj, tagObj, nameObj, divObj, ...summaryObjs, hintObj, restartBtn];
 
         allObjs.forEach((obj, i) => {
             k.wait(0.2 + i * 0.12, () => {

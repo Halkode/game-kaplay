@@ -8,6 +8,7 @@ import { showDialog, showDialogChain } from "../ui/dialog.js";
 import { flashScreen, shakeCamera } from "./animations.js";
 import { injurePart, getInjurySummary } from "./injuries.js";
 import { resolveSprite } from "../assets/loader.js";
+import { advanceTime } from "./timeAndLight.js";
 
 /**
  * Sequência cinemática: Pulo pela janela
@@ -198,30 +199,37 @@ function _playWindowJumpFadeOut(k, stateContext) {
     });
 }
 
+/** "Perna direita: Fratura" -> "uma fratura na perna direita" */
+function _joinPt(list) {
+    return list.length < 2 ? list.join("") : `${list.slice(0, -1).join(", ")} e ${list[list.length - 1]}`;
+}
+
+function _injuryPhrase(line) {
+    const [part, wound] = line.split(": ").map((t) => t.toLowerCase());
+    const prep = /^(tórax|braço)/.test(part) ? "no" : "na";
+    const art = /^(fratura|torção)/.test(wound) ? "uma" : "um";
+    return `${art} ${wound} ${prep} ${part}`;
+}
+
 /**
  * Continuação: diálogo de despertar com a tela ainda preta, depois vai para a cozinha.
  * O fadeOverlay da etapa anterior ainda existe com opacidade 1 — não criamos outro.
  * O roomScene.js cuida do fade-in ao entrar na cozinha.
  */
-/** "Perna direita: Fratura" -> "fratura na perna direita" */
-function _injuryPhrase(line) {
-    const [part, wound] = line.split(": ").map((t) => t.toLowerCase());
-    const prep = /^(tórax|braço)/.test(part) ? "no" : "na";
-    return `${wound} ${prep} ${part}`;
-}
-
 function _playWindowJumpFadeIn(k, stateContext) {
     stateContext.inDialog = true;
 
+    // Você ficou desacordado um tempo: o relógio anda (e os ferimentos também).
+    advanceTime(20);
     const injuries = getInjurySummary();
     const injuryText = injuries.length > 0
-        ? `Você sente ${injuries.map(_injuryPhrase).join(", ")}.`
+        ? `Você sente ${_joinPt(injuries.map(_injuryPhrase))}.`
         : "Por algum milagre, você não se machucou.";
 
     showDialog(
         k,
         "Cozinha",
-        `Você acorda no chão frio da cozinha, no andar de baixo.\n\n${injuryText}`,
+        `Você acorda no chão frio da cozinha, no andar de baixo. Não sabe quanto tempo ficou apagado.\n\n${injuryText}`,
         () => {
             stateContext.inDialog = false;
             gameState.pendingDialog = null;

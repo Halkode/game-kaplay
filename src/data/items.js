@@ -5,7 +5,7 @@ export const ITEMS = {
     chave_velha:       { name: "Chave velha",        artigo: "a chave velha",       description: "Enferrujada. Estava atrás de um livro da estante." },
     quadro_quarto:     { name: "Quadro", artigo: "o quadro",             description: "Pintura de 1987. No verso: \"Quando a porta não abre, a janela canta.\"" },
     chave_ventilacao:  { name: "Chave pequena", artigo: "a chave pequena",      description: "Amarrada a um barbante. Estava dentro da ventilação." },
-    mapa_casa:         { name: "Mapa da casa", artigo: "o mapa da casa",       description: "Planta baixa com quatro cômodos marcados com X." },
+    mapa_casa:         { name: "Mapa da casa", artigo: "o mapa da casa",       description: "Planta da casa. Há um X na despensa da cozinha e outro embaixo da mesa." },
     foto_data:         { name: "Foto com data", artigo: "a foto com data",      description: "Duas pessoas em frente à casa. No verso: dia 14." },
     relatorio_medico:  { name: "Relatório médico", artigo: "o relatório médico",   description: "\"ARQUIVADO — NÃO REABRIR\". O nome foi apagado." },
     fita_cassete:      { name: "Fita cassete", artigo: "a fita cassete",       description: "Preta, sem rótulo. Muito manuseada." },
@@ -15,7 +15,6 @@ export const ITEMS = {
     telha_pontiaguda:  { name: "Caco de telha",      artigo: "o caco de telha",   description: "Um caco comprido e pontudo." },
     perna_mesa:        { name: "Perna da mesa", artigo: "a perna da mesa",      description: "Madeira maciça. Serve como alavanca." },
     faca_cozinha:      { name: "Faca de cozinha",    artigo: "a faca",             description: "Estava escondida de propósito." },
-    lanterna:          { name: "Lanterna", artigo: "a lanterna",           description: "Ilumina um pouco a escuridão." },
 };
 
 /** Itens que servem para cortar (corda da despensa, etc.). */

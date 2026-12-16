@@ -105,15 +105,6 @@ def faca():
     return cv
 
 
-def lanterna():
-    cv = Canvas(16, 16, 11)
-    cv.rect(2, 6, 8, 5, MT[2]); cv.frame(2, 6, 8, 5, MT[0]); cv.hline(3, 7, 6, MT[4])
-    cv.poly([(10, 5), (13, 3), (13, 13), (10, 11)], MT[3], outline=MT[0])
-    cv.vline(13, 4, 9, CD[4])
-    cv.px(5, 8, BL[4])
-    return cv
-
-
 def mochila():
     cv = Canvas(16, 16, 12)
     g = ["#1a1f14", "#2c3522", "#45503a", "#5f6b4e", "#7d8a66"]
@@ -141,6 +132,5 @@ def registry():
         "item.telha_pontiaguda": telha_ponta,
         "item.perna_mesa": perna,
         "item.faca_cozinha": faca,
-        "item.lanterna": lanterna,
         "ui_mochila": mochila,
     }

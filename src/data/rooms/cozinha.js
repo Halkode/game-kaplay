@@ -306,8 +306,44 @@ const cozinhaNormal = {
             },
         },
         {
+            id: "porta_despensa", label: "Porta da despensa", sprite: "cozinha.porta_despensa",
+            x: 760, y: 94, w: 24, h: 52, color: "#8b5e3c",
+            initial: "trancada",
+            actions: ["Examinar", "Usar"],
+            exit: {
+                to: "quintal", ending: "despensa",
+                text: "Você entra na despensa e empurra a parede do fundo. Ela cede, como a fita dizia.",
+            },
+            on: {
+                Examinar(ctx) {
+                    if (ctx.state === "aberta") return "A porta está destrancada. A saída fica lá dentro.";
+                    return [
+                        ["Porta da despensa", "Uma porta estreita, fechada com um cadeado novo."],
+                        ctx.has("chave_despensa")
+                            ? ["Porta da despensa", "A chave da estante da sala deve servir."]
+                            : ["Porta da despensa", "Sem a chave, não abre."],
+                    ];
+                },
+                Usar(ctx) {
+                    if (ctx.state === "aberta") return ctx.exit();
+                    if (!ctx.has("chave_despensa")) {
+                        return [
+                            ["Porta da despensa", "Você puxa o cadeado. Não cede."],
+                            ["Porta da despensa", "Alguém deve ter escondido a chave em algum lugar da casa."],
+                        ];
+                    }
+                    ctx.setState("aberta");
+                    ctx.advance(2);
+                    return [
+                        ["Porta da despensa", "A chave entra no cadeado e gira com esforço."],
+                        ["Porta da despensa", "O cadeado cai no chão. A porta está livre."],
+                    ];
+                },
+            },
+        },
+        {
             id: "janela", label: "Janela",
-            x: 800, y: 72, w: 36, h: 28, color: "#a0bfcf",
+            x: 830, y: 72, w: 36, h: 28, color: "#a0bfcf",
             initial: "fechada",
             actions: ["Examinar"],
             on: {

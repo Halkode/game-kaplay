@@ -737,6 +737,7 @@ def registry():
     R["cozinha.janela"] = lambda: janela(36, 28, seed=51)
     R["cozinha.nota_geladeira"] = lambda: bilhete(12, 8)
     R["cozinha.porta_despensa"] = lambda: door(24, 52, seed=52, lock="corda")
+    R["cozinha.porta_despensa.trancada"] = lambda: door(24, 52, seed=52, lock="cadeado")
     R["cozinha.porta_despensa.aberta"] = lambda: door(24, 52, "aberta", seed=52)
     R["cozinha_devastada.buraco_telhado"] = lambda: buraco_telhado(60, 20)
     R["cozinha_devastada.mesa_quebrada"] = lambda: mesa_quebrada(55, 22)

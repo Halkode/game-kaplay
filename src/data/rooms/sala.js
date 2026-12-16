@@ -150,33 +150,32 @@ export const sala = {
                     return [
                         ["Estante", "Você puxa o livro sem título. É oco, uma caixinha disfarçada."],
                         ["Chave da despensa", "Dentro, uma chave com etiqueta de papel: \"DESPENSA\". A letra parece de criança."],
-                        ["Chave da despensa", "Alguém escondeu essa chave aqui para a pessoa certa encontrar."],
+                        ["Chave da despensa", "Alguém escondeu essa chave aqui para a pessoa certa encontrar. A despensa fica na cozinha."],
                     ];
                 },
             },
         },
         {
-            id: "porta_exterior", label: "Porta para o quintal",
+            id: "porta_exterior", label: "Porta da frente",
             x: 920, y: 92, w: 26, h: 56, color: "#6b4020",
             initial: "trancada",
             actions: ["Examinar", "Usar"],
             exit: {
-                to: "quintal", requires: "chave_despensa", ending: "porta_frente",
-                lockedText: "Trancada. Para sair por aqui, você precisa de uma chave.",
-                text: "A chave gira. A porta destranca com um clique pesado.",
+                to: "quintal", ending: "porta_frente",
+                text: "Você puxa o ferrolho. A porta abre sem resistência, e o ar frio entra.",
             },
             on: {
                 Examinar(ctx) {
-                    if (ctx.flag("ouviu_gravacao")) {
-                        return [
-                            ["Porta da frente", "A porta da rua. A voz na fita falou da despensa, mas esta porta também é uma saída."],
-                            ["Porta da frente", "Está trancada. Com a chave certa, abre."],
-                        ];
-                    }
-                    return [
-                        ["Porta da frente", "A porta da rua. Trancada."],
-                        ["Porta da frente", "Para sair por aqui, você precisa encontrar a chave."],
+                    const pages = [
+                        ["Porta da frente", "A porta da rua. Só tem um ferrolho, e ele fica do lado de dentro."],
+                        ["Porta da frente", "Em cima do batente, uma luzinha vermelha pisca. Uma câmera."],
                     ];
+                    if (ctx.flag("ouviu_gravacao")) {
+                        pages.push(["Porta da frente", "A voz na fita avisou: a saída real não é esta."]);
+                    } else {
+                        pages.push(["Porta da frente", "Fácil demais. Quem te trancou lá em cima deixou esta aberta?"]);
+                    }
+                    return pages;
                 },
             },
         },

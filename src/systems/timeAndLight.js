@@ -30,7 +30,6 @@ export function getFormattedTime() {
  * Leva em consideração:
  *  – a hora do dia (noite = mais escuro)
  *  – se o interruptor da room ATUAL está ligado
- *  – se o jogador tem uma lanterna
  * 
  * @param {string} roomName — nome da room para consultar estado de luz
  */
@@ -57,11 +56,6 @@ export function getLightingOpacity(roomName = null) {
         // A luz do quarto corta a escuridão mas mantém uma escuridão residual
         // para preservar a atmosfera. Usar luz não deixa "claro como dia".
         darkness -= 0.60;
-    }
-
-    // ── Abatimento por lanterna no inventário ─────────────────────────────────
-    if (gameState.hasItem("lanterna")) {
-        darkness -= 0.25;
     }
 
     // Clamp: nunca negativo, nunca opaco absoluto (para sprites sempre visíveis)
