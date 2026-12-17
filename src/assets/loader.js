@@ -34,12 +34,17 @@ const SLICE9 = {
     "ui.botao": { left: 4, right: 4, top: 4, bottom: 4 },
 };
 
+const SHEETS = {
+    "closeup.oliver.corrida": { sliceX: 4, sliceY: 3 },
+    "closeup.oliver.retrato": { sliceX: 2, sliceY: 2 },
+};
+
 const requested = new Set();
 const reported = new Set();
 
 export function loadAllSprites(k) {
     for (const [name, url] of available) {
-        k.loadSprite(name, url, SLICE9[name] ? { slice9: SLICE9[name] } : undefined);
+        k.loadSprite(name, url, SLICE9[name] ? { slice9: SLICE9[name] } : SHEETS[name]);
     }
 }
 

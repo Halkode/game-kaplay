@@ -2,7 +2,12 @@
 
 import fs from "node:fs";
 import { LIMITS } from "../../art/spec.mjs";
-import { adjustTone, analyze, fitInto, quantize, resizeMode, trim, readPng, spriteFile, listSprites } from "./lib.mjs";
+import { loadPalette, ART_DIR, adjustTone, analyze, fitInto, quantize, resizeMode, trim, readPng, spriteFile, listSprites } from "./lib.mjs";
+
+// Algumas cenas usam rampas próprias. A escolha vale para importar e validar.
+export function paletteFor(asset, fallback) {
+    return asset.palette ? loadPalette(ART_DIR + "/" + asset.palette) : fallback;
+}
 
 /** Tipos que ocupam a tela inteira e não têm transparência. */
 export const OPAQUE_KINDS = new Set(["parede", "cena"]);
@@ -16,6 +21,7 @@ export function isOpaque(asset) {
  * paleta mestre, alfa binário e tamanho exato da especificação.
  */
 export function processImage(asset, raw, palette) {
+    palette = paletteFor(asset, palette);
     if (asset.adjust) raw = adjustTone(raw, asset.adjust);
     if (isOpaque(asset)) {
         const dither = asset.dither ?? 18;
@@ -32,7 +38,7 @@ export function processImage(asset, raw, palette) {
 
 /** Verifica um sprite já processado. Retorna { errors, warnings, stats }. */
 export function checkImage(asset, img, palette) {
-    const s = analyze(img, palette);
+    const s = analyze(img, paletteFor(asset, palette));
     const errors = [], warnings = [];
     if (s.width !== asset.w || s.height !== asset.h) {
         errors.push(`tamanho ${s.width}x${s.height}, esperado ${asset.w}x${asset.h}`);

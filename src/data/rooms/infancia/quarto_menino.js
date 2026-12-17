@@ -1,6 +1,6 @@
 // 1994 · Quarto dos meninos. O capítulo começa aqui, no aniversário do Oliver.
 
-import { closeupJanela, closeupCalendario } from "../../../systems/infancia.js";
+import { escondeEsconde, closeupBau, closeupJanela, closeupCalendario } from "../../../systems/infancia.js";
 import { talvezMontarLanterna } from "./comum.js";
 import { animCalendario, animGuardaRoupa, animBau, ceuComNuvens } from "../../../systems/animInfancia.js";
 
@@ -10,32 +10,11 @@ export const quartoMenino = {
     width: 1280,
     ambient: (k, h) => ceuComNuvens(k, h, { nuvens: 5, altura: 110 }),
 
-    // A primeira vez: o Oliver propõe o esconde-esconde e você espia.
+    // A primeira vez: o Oliver propõe o esconde-esconde e você decide se espia.
     async onEnter(ctx) {
         if (ctx.flag("intro_infancia")) return;
         ctx.setFlag("intro_infancia");
-        await ctx.chain([
-            ["Oliver", "Hoje eu faço sete anos, então eu escolho a brincadeira."],
-            ["Oliver", "Esconde-esconde! Você conta até trinta, de olho fechado."],
-            ["Oliver", "E sem espiar, hein!"],
-            ["Quarto", "Passinhos correndo pela escada. Lá embaixo, a porta dos fundos bate."],
-        ]);
-        const escolha = await ctx.choose("Esconde-esconde", "Você fecha os olhos e começa a contar.", {
-            contar: "Contar direitinho",
-            espiar: "Espiar pela janela",
-        });
-        if (escolha === "contar") {
-            await ctx.chain([
-                ["Você", "Um... dois... três... quatro..."],
-                ["Você", "...dezesseis... dezessete..."],
-                ["Quarto", "No dezessete, a curiosidade ganha. Você abre um olho e corre até a janela."],
-            ]);
-        }
-        await closeupJanela(ctx.k, { comOliver: true });
-        await ctx.chain([
-            ["Você", "...vinte e nove, TRINTA! Lá vou eu!"],
-            ["Você", "Lá dentro da cabana deve estar escuro. Vou precisar de uma lanterna."],
-        ]);
+        await escondeEsconde(ctx);
     },
 
     entities: [
@@ -77,17 +56,9 @@ export const quartoMenino = {
             initial: "fechado",
             actions: ["Examinar", "Abrir"],
             on: {
-                Examinar: "O baú vermelho de brinquedos. As letras coladas na frente eram para formar os nomes de vocês dois, mas metade caiu.",
+                Examinar: (ctx) => closeupBau(ctx),
                 async Abrir(ctx) {
-                    if (ctx.state === "aberto") return "Só brinquedos. A lanterna você já pegou.";
-                    ctx.setState("aberto");
-                    ctx.sfx.door();
-                    ctx.give("lanterna");
-                    ctx.sfx.pickup();
-                    await ctx.chain([
-                        ["Baú", "Carrinho sem roda, bola murcha, o boneco de dinossauro... e a lanterna do papai!"],
-                        ["Lanterna", "Você aperta o botão. Nada. Está sem pilha."],
-                    ]);
+                    await closeupBau(ctx, true);
                     await talvezMontarLanterna(ctx);
                 },
             },

@@ -12,7 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { ASSETS, ASSET_BY_NAME, promptFor } from "../../art/spec.mjs";
 import { loadPalette, readPng, writePng, spriteFile, rawFile, listSprites, ROOT, RAW_DIR } from "./lib.mjs";
-import { processImage, checkAll, isOpaque } from "./pipeline.mjs";
+import { paletteFor, processImage, checkAll, isOpaque } from "./pipeline.mjs";
 
 const [cmd, ...args] = process.argv.slice(2);
 const palette = loadPalette();
@@ -44,7 +44,7 @@ const commands = {
         console.log(`Tamanho:  ${a.w}x${a.h}  (gere em 2x: ${a.w * 2}x${a.h * 2})`);
         console.log(`Fundo:    ${isOpaque(a) ? "opaco" : "transparente"}`);
         console.log(`Prompt:   ${promptFor(a)}`);
-        console.log(`Paleta:   ${palette.hexes.join(" ")}`);
+        console.log(`Paleta:   ${paletteFor(a, palette).hexes.join(" ")}`);
     },
 
     import([file, name]) {

@@ -76,6 +76,10 @@ export const sfx = {
         tone({ freq: 660, type: "square", dur: 0.07, vol: 0.07 });
         tone({ freq: 990, type: "square", dur: 0.1, vol: 0.07, delay: 0.07 });
     },
+    passo(intensidade, delay = 0) {
+        tone({ freq: 135, type: "sine", slide: -60, dur: 0.13, vol: 0.18 * intensidade, delay });
+        noise({ filter: 850, dur: 0.09, vol: 0.24 * intensidade, delay });
+    },
     door() { noise({ dur: 0.35, vol: 0.18, filter: 500 }); tone({ freq: 90, type: "sawtooth", dur: 0.3, vol: 0.05, slide: -30 }); },
     locked() { noise({ dur: 0.08, vol: 0.2, filter: 2500, type: "bandpass" }); noise({ dur: 0.08, vol: 0.2, filter: 2500, type: "bandpass", delay: 0.11 }); },
     thud() { noise({ dur: 0.4, vol: 0.35, filter: 220 }); tone({ freq: 70, type: "sine", dur: 0.4, vol: 0.25, slide: -40 }); },

@@ -11,6 +11,7 @@ import { say, sayChain, ask } from "../ui/dialog.js";
 import { col, FONT_BODY, FONT_TITLE } from "../ui/theme.js";
 import { sfx, stopAmbience } from "./sfx.js";
 import { shakeCamera, flashScreen } from "./animations.js";
+import { PORTA, poseOliver, DURACAO_CORRIDA } from "./oliver.js";
 import { fadeOut } from "../ui/transitions.js";
 
 const Z = 970; // acima da sala e da vinheta, abaixo da camada de interface (1000)
@@ -56,10 +57,14 @@ function waitTap(k, text = "toque para voltar") {
         hint.onUpdate(() => { hint.opacity = 0.5 + 0.4 * Math.sin(k.time() * 4); });
         let armed = false;
         k.wait(0.15, () => { armed = true; });
-        const ev = k.onMousePress(() => {
+        function voltar() {
             if (!armed) return;
-            ev.cancel(); hint.destroy(); sfx.close(); resolve();
-        });
+            eventos.forEach((ev) => ev.cancel());
+            hint.destroy();
+            sfx.close();
+            resolve();
+        }
+        const eventos = [k.onMousePress(voltar), k.onKeyPress("space", voltar), k.onKeyPress("enter", voltar)];
     });
 }
 
@@ -71,10 +76,94 @@ function tweenPos(k, obj, to, dur, ease) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Janela do quarto: céu andando, e (na primeira vez) o Oliver correndo
+// Quarto dos meninos: ilustrações de exame e esconde-esconde
 // ─────────────────────────────────────────────────────────────────────────────
 
-const PORTA = { x: 394, y: 144 }; // porta da cabana dentro do close-up
+// Na sala, o cenário continua visível atrás da arte exclusiva de inspeção.
+function detalhe(k, sprite) {
+    const cu = openCloseup(k);
+    cu.layer([k.rect(W, H), k.pos(0, 0), k.color(col(k, "ink")), k.opacity(0.78)]);
+    const arte = cu.layer([k.sprite(sprite), k.pos(W / 2, 138), k.anchor("center"), k.scale(2)]);
+    return { ...cu, arte };
+}
+
+export async function closeupBau(ctx, abrir = false) {
+    const { k } = ctx;
+    const aberto = ctx.state === "aberto";
+    const cu = detalhe(k, aberto ? "detalhe.bau.aberto" : "detalhe.bau.fechado");
+    await wait(k, 0.4);
+    if (!abrir || aberto) {
+        await ctx.say(aberto
+            ? "Só brinquedos. A lanterna você já pegou."
+            : "A gente colou nossos nomes na frente. Metade das letras já caiu.");
+    } else {
+        ctx.setState("aberto");
+        sfx.door();
+        cu.arte.sprite = "detalhe.bau.aberto";
+        await ctx.say("Baú", "A bola, o dinossauro... Tem alguma coisa debaixo do caminhão.");
+        ctx.give("lanterna");
+        sfx.pickup();
+        cu.arte.sprite = "detalhe.item.lanterna";
+        await ctx.say("Lanterna", "A lanterna do papai!");
+        sfx.switchLight();
+        await ctx.say("Lanterna", "Você aperta o botão. Nada. Está sem pilha.");
+    }
+    await cu.close();
+}
+
+export async function escondeEsconde(ctx) {
+    const { k } = ctx;
+    const cu = detalhe(k, "closeup.oliver.retrato");
+    const moldura = cu.layer([k.rect(196, 196), k.anchor("center"), k.pos(320, 138), k.color(col(k, "brass"))]);
+    cu.arte.z = 1;
+    let fala = 0;
+    cu.arte.onUpdate(() => {
+        const piscar = (k.time() % 3.7) < 0.14;
+        const falando = k.time() < fala && Math.sin(k.time() * 24) > 0;
+        cu.arte.frame = (piscar ? 1 : 0) + (falando ? 2 : 0);
+    });
+    await wait(k, 0.4);
+    await ctx.chain([
+        "Hoje eu faço sete anos. Eu escolho a brincadeira!",
+        "Esconde-esconde! Fecha os olhos e conta até trinta.",
+        "E sem espiar, hein?",
+    ].map((content) => ({
+        title: "Oliver", content,
+        onShow() { fala = k.time() + content.length * 0.035; },
+    })));
+
+    // Fecha os olhos. As pistas sonoras também aparecem em texto.
+    const escuro = cu.layer([k.rect(W, H), k.pos(0, 0), k.color(col(k, "ink")), k.opacity(0), k.z(2)]);
+    await k.tween(0, 1, 0.35, (v) => { escuro.opacity = v; });
+    cu.arte.destroy();
+    moldura.destroy();
+    for (let i = 0; i < 7; i++) sfx.passo(1 - i * 0.1, i * 0.17);
+    await ctx.say("Você", "Um... dois... três...");
+    sfx.door();
+    const escolha = await ctx.choose("Esconde-esconde", "Catorze... Quinze... Os passos descem a escada. A porta dos fundos bate.", {
+        contar: "Continuar de olhos fechados",
+        espiar: "Espiar pela janela",
+    });
+    const espiou = escolha === "espiar";
+    ctx.setFlag("espiou_janela", espiou);
+    if (!espiou) {
+        await ctx.say("Você", "Dezesseis... dezessete... dezoito...");
+        sfx.thud();
+        await ctx.say("Quarto", "Outra porta bate. Dessa vez, lá no fundo do quintal.");
+    }
+    if (espiou) {
+        cu.root.destroy(); // a janela entra direto do escuro
+        await closeupJanela(k, { comOliver: true });
+    } else {
+        await cu.close();
+    }
+    await ctx.chain([
+        ["Você", "...vinte e nove, TRINTA! Lá vou eu!"],
+        ["Você", espiou
+            ? "É escuro lá dentro. Cadê a lanterna do papai?"
+            : "Será que foi a porta da cabana? Melhor levar a lanterna do papai."],
+    ]);
+}
 
 export async function closeupJanela(k, { comOliver = false } = {}) {
     const cu = openCloseup(k);
@@ -82,19 +171,16 @@ export async function closeupJanela(k, { comOliver = false } = {}) {
     const ceu = [0, 1280].map((x) => cu.layer([k.sprite("closeup.janela.ceu"), k.pos(x, 0)]));
     ceu.forEach((c) => c.onUpdate(() => { c.pos.x -= 6 * k.dt(); if (c.pos.x <= -1280) c.pos.x += 2560; }));
     cu.layer([k.sprite("closeup.janela.quintal"), k.pos(0, 0)]);
-    const porta = cu.layer([k.sprite("closeup.janela.porta"), k.pos(PORTA.x, PORTA.y)]);
-    // folhas tremendo de leve na árvore: um brilho que passeia
-    const brilho = cu.layer([k.rect(3, 2), k.pos(150, 80), k.color(col(k, "#a8cc62")), k.opacity(0.8)]);
-    brilho.onUpdate(() => { brilho.pos.x = 120 + 40 * Math.sin(k.time() * 0.9); brilho.pos.y = 70 + 30 * Math.cos(k.time() * 0.6); });
-
-    let oliver = null;
+    let oliver, sombra, porta;
+    const inicio = poseOliver(0);
     if (comOliver) {
-        oliver = cu.layer([k.sprite("closeup.oliver.1"), k.pos(214, 298), k.anchor("bot"), k.scale(1.5)]);
-        let f = 0;
-        oliver.onUpdate(() => {
-            f += k.dt() * 10;
-            oliver.sprite = `closeup.oliver.${(Math.floor(f) % 4) + 1}`;
-        });
+        cu.layer([k.sprite("closeup.janela.porta.aberta"), k.pos(PORTA.x, PORTA.y)]);
+        // Dobradiça à direita, puxador à esquerda.
+        porta = cu.layer([k.sprite("closeup.janela.porta"), k.anchor("topright"), k.pos(PORTA.x + PORTA.w, PORTA.y), k.scale(1)]);
+        sombra = cu.layer([k.circle(15), k.anchor("center"), k.pos(inicio.x, inicio.y - 2), k.color(col(k, "ink")), k.opacity(0.38), k.scale(inicio.escala, inicio.escala * 0.2)]);
+        oliver = cu.layer([k.sprite("closeup.oliver.corrida"), k.pos(inicio.x, inicio.y), k.anchor("bot"), k.scale(inicio.escala), k.color(255, 255, 255)]);
+    } else {
+        cu.layer([k.sprite("closeup.janela.porta"), k.pos(PORTA.x, PORTA.y)]);
     }
     cu.layer([k.sprite("closeup.janela.moldura"), k.pos(0, 0)]);
 
@@ -105,31 +191,36 @@ export async function closeupJanela(k, { comOliver = false } = {}) {
         return cu.close();
     }
 
-    // O Oliver atravessa o quintal, ficando menor, e vai direto para a cabana.
-    await wait(k, 0.5);
-    const alvo = k.vec2(PORTA.x + 23, PORTA.y + 92);
-    k.tween(1.5, 0.8, 2.6, (s) => { oliver.scale = k.vec2(s); });
-    await tweenPos(k, oliver, alvo, 2.6, k.easings.easeInOutSine);
-    // na frente da porta ele pisca, como uma imagem que falha
-    for (let i = 0; i < 3; i++) {
-        oliver.hidden = true; await wait(k, 0.07);
-        oliver.hidden = false; await wait(k, 0.1);
-    }
-    porta.sprite = "closeup.janela.porta.aberta";
-    sfx.door();
-    await wait(k, 0.35);
-    oliver.destroy();
-    await wait(k, 0.6);
-    porta.sprite = "closeup.janela.porta";
+    // Para quem espia, parece uma corrida normal. A contradição fica no quintal.
+    let ultimoPasso = null;
+    let abriu = false;
+    await k.tween(0, DURACAO_CORRIDA, DURACAO_CORRIDA, (t) => {
+        const p = poseOliver(t);
+        oliver.pos = k.vec2(p.x, p.y);
+        oliver.frame = p.quadro;
+        oliver.scale = k.vec2(p.escala);
+        sombra.pos = k.vec2(p.x, p.y - 2);
+        sombra.scale = k.vec2(p.escala, p.escala * 0.2);
+        sombra.opacity = 0.38 * p.luz;
+        const luz = Math.round(255 * p.luz);
+        oliver.color = k.rgb(luz, luz, luz);
+        oliver.hidden = p.luz === 0;
+        porta.scale.x = 1 - 0.94 * p.abertura;
+        if (!abriu && p.abertura > 0) {
+            abriu = true;
+            sfx.door();
+        }
+        if (p.passo !== null && p.passo !== ultimoPasso) {
+            sfx.passo(0.45 * (1 - t / DURACAO_CORRIDA));
+            ultimoPasso = p.passo;
+        }
+    });
     sfx.thud();
-    shakeCamera(k, 2, 0.2);
-    await wait(k, 0.5);
+    await wait(k, 0.65);
     await sayChain(k, [
-        ["Você", "Ele entrou na cabana?"],
-        ["Você", "A porta fechou sozinha. Ninguém empurrou."],
+        ["Você", "Oliver...?"],
         ["Você", "A mamãe disse que ninguém entra lá. Nunca."],
     ]);
-    await waitTap(k);
     return cu.close();
 }
 
