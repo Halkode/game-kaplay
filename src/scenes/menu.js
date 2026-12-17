@@ -1,100 +1,212 @@
-import { UI_W, UI_H, UI_SCALE } from "../config/game.js";
 // Tela inicial.
 //
-// Uma casa escura à noite, com uma única janela acesa piscando, lua fria e
-// névoa passando. O título fica em GAME_TITLE (config/game.js) para trocar fácil.
+// A casa da família numa noite de céu estrelado: estrelas que piscam, estrela
+// cadente, via láctea, lua com halo, névoa passando, vaga-lumes, a janela do
+// quarto acesa (e às vezes alguém passa nela) e, lá no fundo da mata, a porta
+// da cabana que respira uma luz fraca.
+//
+// A arte parada sai de tools/arte/menu.py (camadas de 640x360 com 16px de folga
+// em cada lado). As camadas andam um pouco com o mouse, ou sozinhas no celular,
+// para dar profundidade. O título fica em GAME_TITLE (config/game.js).
 
+import { VIEW_WIDTH as W, VIEW_HEIGHT as H, UI_W, UI_H } from "../config/game.js";
 import { fadeOut } from "../ui/transitions.js";
 import { resetGameState } from "../core/state.js";
-import { FIRST_ROOM, GAME_TITLE } from "../config/game.js";
+import { GAME_TITLE } from "../config/game.js";
 import { col, FONT_BODY, FONT_TITLE } from "../ui/theme.js";
 import { sfx, startAmbience } from "../systems/sfx.js";
 import { startInfancia } from "../systems/infancia.js";
 
+const M = 16; // folga das camadas (em pixels da arte)
+
 export function menuScene(k) {
     k.scene("menu", () => {
-        // Telas cheias desenhadas em 320x180 e ampliadas 2x pela câmera.
-        const W = UI_W;
-        const H = UI_H;
-        k.setCamScale(UI_SCALE);
+        k.setCamScale(1);
         k.setCamPos(W / 2, H / 2);
-        k.setBackground(k.Color.fromHex("#0d0c16"));
+        k.setBackground(k.Color.fromHex("#05040b"));
 
         let isStarting = false;
 
-        // ── Céu: faixas de cor em degraus (pixel art não usa degradê liso) ──
-        const sky = ["#0d0c16", "#11101d", "#161424", "#1b182b"];
-        sky.forEach((c, i) => k.add([k.rect(W, 30), k.pos(0, i * 30), k.color(k.Color.fromHex(c))]));
-
-        // Estrelas que piscam devagar
-        for (let i = 0; i < 26; i++) {
-            const star = k.add([
-                k.rect(1, 1),
-                k.pos(Math.floor(k.rand(0, W)), Math.floor(k.rand(4, 80))),
-                k.color(col(k, "textDim")),
-                k.opacity(k.rand(0.2, 0.8)),
-            ]);
-            const ph = k.rand(0, 6);
-            star.onUpdate(() => { star.opacity = 0.35 + 0.35 * Math.sin(k.time() * 1.2 + ph); });
+        // ── Camadas com profundidade ──
+        // cada camada é uma raiz "tela" (resolução cheia); o que está dentro dela
+        // usa as coordenadas da própria arte (0..672 x 0..392)
+        const camadas = [];
+        function camada(prof, z) {
+            const c = k.add([k.pos(-M, -M), k.fixed(), k.z(z), "tela"]);
+            c.prof = prof;
+            camadas.push(c);
+            return c;
         }
+        const ceu = camada(0.15, 0);
+        const luaC = camada(0.25, 1);
+        const morros = camada(0.4, 2);
+        const casa = camada(0.7, 3);
+        const nevoaC = camada(0.85, 4);
+        const frente = camada(1, 5);
 
-        // Lua com sombra lateral (lua minguante)
-        k.add([k.circle(11), k.pos(42, 34), k.color(col(k, "cold"))]);
-        k.add([k.circle(11), k.pos(47, 31), k.color(k.Color.fromHex("#11101d"))]);
+        ceu.add([k.sprite("menu.ceu")]);
+        morros.add([k.sprite("menu.morros")]);
+        casa.add([k.sprite("menu.casa")]);
+        frente.add([k.sprite("menu.frente")]);
 
-        // ── Casa em silhueta ──
-        const house = k.Color.fromHex("#07060b");
-        k.add([k.rect(W, 26), k.pos(0, H - 26), k.color(house)]);                   // chão
-        k.add([k.rect(110, 52), k.pos(115, H - 78), k.color(house)]);                 // corpo
-        k.add([k.polygon([k.vec2(107, 0), k.vec2(170, -34), k.vec2(233, 0)]), k.pos(0, H - 78), k.color(house)]); // telhado
-        k.add([k.rect(8, 18), k.pos(198, H - 116), k.color(house)]);                 // chaminé
-        k.add([k.rect(14, 22), k.pos(163, H - 48), k.color(k.Color.fromHex("#0b0a12"))]); // porta
-
-        // Janelas apagadas
-        [[128, H - 68], [190, H - 68], [128, H - 46]].forEach(([x, y]) =>
-            k.add([k.rect(12, 12), k.pos(x, y), k.color(k.Color.fromHex("#14121e"))]));
-
-        // A janela acesa: luz de vela que oscila e às vezes apaga por um instante
-        const lit = k.add([k.rect(12, 12), k.pos(190, H - 46), k.color(col(k, "candle"))]);
-        k.add([k.rect(1, 12), k.pos(196, H - 46), k.color(house)]);
-        k.add([k.rect(12, 1), k.pos(190, H - 40), k.color(house)]);
-        const glow = k.add([k.rect(20, 20), k.pos(186, H - 50), k.color(col(k, "candle")), k.opacity(0.12)]);
-        let blackout = 0;
-        lit.onUpdate(() => {
-            blackout -= k.dt();
-            if (blackout <= 0 && k.chance(0.004)) blackout = k.rand(0.06, 0.25);
-            const f = blackout > 0 ? 0.15 : 0.85 + 0.15 * Math.sin(k.time() * 9) * Math.sin(k.time() * 3.7);
-            lit.opacity = f;
-            glow.opacity = 0.12 * f;
+        // profundidade: segue o mouse no computador; no celular, balança devagar
+        let alvo = k.vec2(0, 0);
+        let atual = k.vec2(0, 0);
+        let ultimoMouse = -99;
+        k.onMouseMove(() => { ultimoMouse = k.time(); });
+        k.onUpdate(() => {
+            const t = k.time();
+            if (t - ultimoMouse < 3) {
+                const m = k.mousePos();
+                alvo = k.vec2(-(m.x / W - 0.5) * 2, -(m.y / H - 0.5) * 2);
+            } else {
+                alvo = k.vec2(Math.sin(t * 0.13) * 0.6, Math.sin(t * 0.09 + 1) * 0.4);
+            }
+            atual = atual.lerp(alvo, Math.min(1, k.dt() * 2.5));
+            for (const c of camadas) {
+                c.pos = k.vec2(-M + Math.round(atual.x * 14 * c.prof), -M + Math.round(atual.y * 8 * c.prof));
+            }
         });
 
-        // Névoa: faixas translúcidas passando devagar na frente da casa
-        for (let i = 0; i < 3; i++) {
-            const fog = k.add([
-                k.rect(140, 4 + i * 2),
-                k.pos(k.rand(-140, W), H - 30 - i * 9),
-                k.color(col(k, "cold")),
-                k.opacity(0.06),
-            ]);
-            const speed = 4 + i * 3;
-            fog.onUpdate(() => {
-                fog.pos.x += speed * k.dt();
-                if (fog.pos.x > W) fog.pos.x = -140;
+        // ── Lua com halo que pulsa devagar ──
+        const halo = luaC.add([k.sprite("menu.halo"), k.pos(120, 100), k.anchor("center"), k.opacity(0.8)]);
+        luaC.add([k.sprite("menu.lua"), k.pos(120, 100), k.anchor("center")]);
+        halo.onUpdate(() => { halo.opacity = 0.65 + 0.2 * Math.sin(k.time() * 0.7); });
+
+        // ── Estrelas que piscam ──
+        const coresEstrela = ["#8a86b8", "#b9cce6", "#e2edff", "#ffe7c4"];
+        for (let i = 0; i < 150; i++) {
+            const x = k.randi(0, 672);
+            const y = k.randi(0, 250);
+            if (Math.hypot(x - 120, y - 100) < 46) continue; // não em cima da lua
+            const s = ceu.add([k.rect(1, 1), k.pos(x, y), k.color(k.Color.fromHex(k.choose(coresEstrela))), k.opacity(1)]);
+            const ph = k.rand(0, 6.28);
+            const vel = k.rand(0.6, 2.4);
+            const base = k.rand(0.25, 0.9);
+            s.onUpdate(() => { s.opacity = base * (0.55 + 0.45 * Math.sin(k.time() * vel + ph)); });
+        }
+        // as mais brilhantes, em cruz, crescendo e encolhendo
+        for (let i = 0; i < 12; i++) {
+            const x = k.randi(200, 660);
+            const y = k.randi(10, 200);
+            const s = ceu.add([k.sprite(i % 3 ? "menu.estrela.p" : "menu.estrela"), k.pos(x, y), k.anchor("center"), k.scale(1), k.opacity(1)]);
+            const ph = k.rand(0, 6.28);
+            const vel = k.rand(0.5, 1.4);
+            s.onUpdate(() => {
+                const v = 0.5 + 0.5 * Math.sin(k.time() * vel + ph);
+                s.opacity = 0.35 + 0.65 * v;
+                s.scale = k.vec2(v > 0.85 ? 1 : 0.6 + 0.4 * v);
+            });
+        }
+
+        // ── Estrela cadente de vez em quando ──
+        function estrelaCadente() {
+            const x0 = k.rand(220, 640);
+            const y0 = k.rand(10, 90);
+            const ang = k.rand(0.35, 0.6);
+            const dir = k.vec2(-Math.cos(ang), Math.sin(ang));
+            const dist = k.rand(140, 260);
+            const dur = k.rand(0.6, 1.0);
+            const nasc = k.time();
+            const obj = ceu.add([k.pos(0, 0)]);
+            obj.onDraw(() => {
+                const t = (k.time() - nasc) / dur;
+                if (t >= 1) { obj.destroy(); return; }
+                const cab = k.vec2(x0, y0).add(dir.scale(dist * t));
+                const brilho = t < 0.15 ? t / 0.15 : 1 - (t - 0.15) / 0.85;
+                for (let i = 0; i < 14; i++) {
+                    const a = cab.sub(dir.scale(i * 3));
+                    const b = cab.sub(dir.scale(i * 3 + 3));
+                    k.drawLine({ p1: a, p2: b, width: 1, color: k.Color.fromHex("#e2edff"), opacity: brilho * (1 - i / 14) });
+                }
+                k.drawRect({ pos: cab.sub(k.vec2(1, 1)), width: 2, height: 2, color: k.Color.fromHex("#ffffff"), opacity: brilho });
+            });
+            k.wait(k.rand(5, 11), estrelaCadente);
+        }
+        k.wait(2.5, estrelaCadente);
+
+        // ── A porta da cabana, lá no fundo, respira uma luz fraca ──
+        const porta = morros.add([k.sprite("menu.porta"), k.pos(533, 248), k.opacity(0)]);
+        let proxResp = k.time() + 4;
+        porta.onUpdate(() => {
+            const t = k.time() - proxResp;
+            if (t > 0) {
+                porta.opacity = 0.75 * Math.sin(Math.min(1, t / 3.2) * Math.PI);
+                if (t > 3.2) proxResp = k.time() + k.rand(5, 10);
+            } else porta.opacity = 0;
+        });
+
+        // ── A janela do quarto, acesa ──
+        const JX = 318, JY = 226;
+        const brilho = casa.add([k.sprite("menu.brilho"), k.pos(JX - 30, JY - 19), k.opacity(0.5)]);
+        const janela = casa.add([k.sprite("menu.janela"), k.pos(JX, JY), k.opacity(1)]);
+        const sombra = casa.add([k.sprite("menu.sombra"), k.pos(JX + 6, JY + 6), k.opacity(0)]);
+        let blackout = 0;
+        janela.onUpdate(() => {
+            blackout -= k.dt();
+            if (blackout <= 0 && k.chance(0.003)) blackout = k.rand(0.06, 0.2);
+            const f = blackout > 0 ? 0.25 : 0.9 + 0.1 * Math.sin(k.time() * 9) * Math.sin(k.time() * 3.7);
+            janela.opacity = f;
+            brilho.opacity = 0.5 * f;
+        });
+        // às vezes alguém passa na janela
+        function passaAlguem() {
+            const ida = k.chance(0.5);
+            const de = ida ? JX + 4 : JX + 10;
+            const para = ida ? JX + 10 : JX + 4;
+            k.tween(0, 1, 2.4, (v) => {
+                sombra.pos.x = Math.round(de + (para - de) * v);
+                sombra.opacity = 0.85 * Math.sin(v * Math.PI);
+            });
+            k.wait(k.rand(9, 16), passaAlguem);
+        }
+        k.wait(5, passaAlguem);
+
+        // ── O balanço vazio, mexendo sozinho ──
+        const balanco = casa.add([k.sprite("menu.balanco"), k.pos(129, 190), k.anchor("top"), k.rotate(0)]);
+        balanco.onUpdate(() => {
+            const t = k.time();
+            balanco.angle = 5 * Math.sin(t * 1.3) * (0.6 + 0.4 * Math.sin(t * 0.21));
+        });
+
+        // ── Névoa passando ──
+        for (let i = 0; i < 5; i++) {
+            const n = nevoaC.add([k.sprite("menu.nevoa"), k.pos(k.rand(-260, 672), 270 + i * 14), k.opacity(0.35 + 0.1 * (i % 2))]);
+            const vel = 4 + i * 2.5;
+            n.onUpdate(() => {
+                n.pos.x += vel * k.dt();
+                if (n.pos.x > 672) n.pos.x = -260;
+            });
+        }
+
+        // ── Vaga-lumes no capim ──
+        for (let i = 0; i < 10; i++) {
+            const v = frente.add([k.rect(2, 2), k.pos(k.rand(20, 650), k.rand(300, 360)), k.color(k.Color.fromHex("#f2c063")), k.opacity(0)]);
+            const ph = k.rand(0, 6.28);
+            const cx = v.pos.x, cy = v.pos.y;
+            v.onUpdate(() => {
+                const t = k.time() + ph;
+                v.pos = k.vec2(Math.round(cx + 18 * Math.sin(t * 0.31)), Math.round(cy + 8 * Math.sin(t * 0.53)));
+                const p = Math.sin(t * 0.9);
+                v.opacity = p > 0.4 ? (p - 0.4) / 0.6 : 0;
             });
         }
 
         // ── Título ──
-        const titleY = 22;
-        k.add([k.text(GAME_TITLE, { font: FONT_TITLE, size: 20 }), k.pos(W / 2 + 1, titleY + 1), k.anchor("center"), k.color(col(k, "ink"))]);
-        k.add([k.text(GAME_TITLE, { font: FONT_TITLE, size: 20 }), k.pos(W / 2, titleY), k.anchor("center"), k.color(col(k, "text"))]);
+        const titleY = 34;
+        k.add([k.text(GAME_TITLE, { font: FONT_TITLE, size: 28 }), k.pos(UI_W / 2 + 1, titleY + 1), k.anchor("center"), k.color(col(k, "ink")), k.fixed()]);
+        const titulo = k.add([k.text(GAME_TITLE, { font: FONT_TITLE, size: 28 }), k.pos(UI_W / 2, titleY), k.anchor("center"), k.color(col(k, "text")), k.opacity(0), k.fixed()]);
+        k.tween(0, 1, 1.6, (v) => { titulo.opacity = v; }, k.easings.easeOutQuad);
 
         // ── Botão "Jogar" no estilo dos painéis ──
         function addButton(txt, p, f) {
-            const w = 64;
-            const btn = k.add([k.rect(w, 15), k.pos(p), k.anchor("center"), k.color(col(k, "ink")), k.area()]);
-            const border = btn.add([k.rect(w - 2, 13), k.anchor("center"), k.color(col(k, "brass"))]);
-            const fill = btn.add([k.rect(w - 4, 11), k.anchor("center"), k.color(col(k, "panel"))]);
-            const label = btn.add([k.text(txt, { font: FONT_TITLE, size: 10 }), k.anchor("center"), k.pos(0, 1), k.color(col(k, "text"))]);
+            const w = 72;
+            const btn = k.add([k.rect(w, 17), k.pos(p), k.anchor("center"), k.color(col(k, "ink")), k.area(), k.opacity(0), k.fixed()]);
+            const border = btn.add([k.rect(w - 2, 15), k.anchor("center"), k.color(col(k, "brass")), k.opacity(0)]);
+            const fill = btn.add([k.rect(w - 4, 13), k.anchor("center"), k.color(col(k, "panel")), k.opacity(0)]);
+            const label = btn.add([k.text(txt, { font: FONT_TITLE, size: 10 }), k.anchor("center"), k.pos(0, 1), k.color(col(k, "text")), k.opacity(0)]);
+            // aparece depois do título
+            k.wait(0.9, () => k.tween(0, 1, 0.8, (v) => { [btn, border, fill, label].forEach((o) => { o.opacity = v; }); }));
 
             btn.onHover(() => {
                 if (isStarting) return;
@@ -121,35 +233,21 @@ export function menuScene(k) {
             return btn;
         }
 
-        const loading = k.add([
-            k.text("", { font: FONT_BODY, size: 10 }),
-            k.pos(W / 2, 62),
+        addButton("Jogar", k.vec2(UI_W / 2, 62), async () => {
+            await fadeOut(k, 0.6);
+            resetGameState(); // toda partida começa do zero
+            startInfancia();
+            k.go("intro_infancia");
+        });
+
+        const dica = k.add([
+            k.text(navigator.maxTouchPoints > 0 ? "Toque nos objetos. Arraste para girar a sala." : "Clique nos objetos para interagir", { font: FONT_BODY, size: 10 }),
+            k.pos(UI_W / 2, UI_H - 8),
             k.anchor("center"),
             k.color(col(k, "textDim")),
             k.opacity(0),
+            k.fixed(),
         ]);
-
-        let dots = 0;
-        k.loop(0.18, () => {
-            if (!isStarting) return;
-            dots = (dots + 1) % 4;
-            loading.text = `Carregando${".".repeat(dots)}`;
-            loading.opacity = 1;
-        });
-
-        addButton("Jogar", k.vec2(W / 2, 46), async () => {
-            await fadeOut(k, 0.45);
-            resetGameState(); // toda partida começa do zero
-            startInfancia();
-            k.go(FIRST_ROOM);
-        });
-
-        k.add([
-            k.text(navigator.maxTouchPoints > 0 ? "Toque nos objetos. Arraste para girar a sala." : "Clique nos objetos para interagir", { font: FONT_BODY, size: 10 }),
-            k.pos(W / 2, H - 8),
-            k.anchor("center"),
-            k.color(col(k, "textDim")),
-            k.opacity(0.7),
-        ]);
+        k.wait(1.6, () => k.tween(0, 0.7, 1, (v) => { dica.opacity = v; }));
     });
 }

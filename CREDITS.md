@@ -9,6 +9,8 @@
   (https://pixellab.ai/termsofservice).
 - **Capítulo da infância (casa de 1994, quintal, cabana e todos os close-ups):**
   desenhados por código em `tools/arte/infancia.py`, feitos para este projeto.
+- **Tela inicial (céu estrelado, casa, cabana) e foto da introdução:** desenhados por
+  código em `tools/arte/menu.py`, feitos para este projeto.
   Nenhuma imagem do PixelLab entra nesse capítulo.
 - Nenhum pacote de arte de terceiros foi baixado.
 
