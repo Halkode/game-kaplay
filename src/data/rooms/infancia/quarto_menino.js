@@ -2,11 +2,13 @@
 
 import { closeupJanela, closeupCalendario } from "../../../systems/infancia.js";
 import { talvezMontarLanterna } from "./comum.js";
+import { animCalendario, animGuardaRoupa, animBau, ceuComNuvens } from "../../../systems/animInfancia.js";
 
 export const quartoMenino = {
     id: "quarto_menino",
     name: "Quarto",
     width: 1280,
+    ambient: (k, h) => ceuComNuvens(k, h, { nuvens: 5, altura: 110 }),
 
     // A primeira vez: o Oliver propõe o esconde-esconde e você espia.
     async onEnter(ctx) {
@@ -57,6 +59,7 @@ export const quartoMenino = {
         },
         {
             id: "calendario", label: "Calendário",
+            anim: animCalendario,
             x: 300, y: 92, w: 52, h: 68,
             actions: ["Examinar"],
             on: { Examinar: (ctx) => closeupCalendario(ctx.k) },
@@ -69,6 +72,7 @@ export const quartoMenino = {
         },
         {
             id: "bau", label: "Baú de brinquedos",
+            anim: animBau,
             x: 580, y: 262, w: 112, h: 84,
             initial: "fechado",
             actions: ["Examinar", "Abrir"],
@@ -100,6 +104,7 @@ export const quartoMenino = {
         },
         {
             id: "guarda_roupa", label: "Guarda-roupa",
+            anim: animGuardaRoupa,
             x: 640 + 470, y: 186, w: 156, h: 240,
             initial: "normal",
             actions: ["Examinar", "Procurar"],

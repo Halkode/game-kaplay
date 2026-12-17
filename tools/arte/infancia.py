@@ -188,12 +188,8 @@ def janela(c, x, y, w, h, vista, cortina="ocre2", cortina_s="ocre1"):
 
 def vista_quintal(c, x, y, w, h, cabana=True):
     """Céu, árvores ao fundo, grama, cerca e (opcional) a cabana pequena."""
-    c.rect(x, y, w, h, "azul2")
-    c.vgrad(x, y, w, h * 2 // 3, "azul3", 0.0, 0.9)
-    # nuvens
-    for cx, cy in ((x + 14, y + 10), (x + w - 50, y + 22)):
-        for i, (dx, dy, rw) in enumerate(((0, 4, 30), (8, 0, 18), (18, 2, 20))):
-            c.ell(cx + dx, cy + dy, rw, 8, "azul4")
+    # o céu fica transparente: atrás da parede o jogo desenha o céu com nuvens andando
+    c.rect(x, y, w, h, "azul2", 0)
     hor = y + h * 55 // 100
     # mata ao fundo
     r = random.Random(x)
@@ -300,9 +296,24 @@ def sala_1994(i):
         # passagem para o corredor (escura, luz fria)
         x, y, w, h = 40, 92, 96, 186
         c.rect(x - 8, y - 8, w + 16, h + 8, "mad4"); c.frame(x - 8, y - 8, w + 16, h + 8, "mad1")
-        c.rect(x, y, w, h, "sombra3"); c.vgrad(x, y, w, h, "sombra2", 0.0, 0.8)
-        c.rect(x + 10, y + 30, 30, 70, "azul0"); c.dither(x + 10, y + 30, 30, 70, "azul1", .35)
-        c.poly([(x, y + h), (x + w, y + h), (x + w - 20, y + h - 30), (x + 20, y + h - 30)], "mad1")
+        # corredor: parede clara com luz que vem de cima da escada
+        c.rect(x, y, w, h, "creme0"); c.vgrad(x, y, w, h, "mad2", 0.1, 0.9)
+        c.rect(x, y + 96, w, h - 96, "mad3", ); c.dither(x, y + 96, w, h - 96, "mad2", .3)
+        # janelinha do corredor com luz fria
+        c.rect(x + 58, y + 18, 24, 34, "azul3"); c.dither(x + 58, y + 18, 24, 34, "azul4", .4); c.frame(x + 57, y + 17, 26, 36, "creme")
+        c.vl(x + 70, y + 18, 34, "creme")
+        # degraus subindo para a esquerda
+        for n in range(9):
+            sx = x + w - 12 - n * 10; sy = y + h - 14 - n * 14
+            c.rect(x, sy, sx - x + 12, 14, "mad2"); c.hl(x, sy, sx - x + 12, "mad4"); c.hl(x, sy + 13, sx - x + 12, "mad0")
+        # corrimão
+        c.line(x + w - 4, y + h - 40, x + 2, y + 50, "mad1", 3); c.line(x + w - 4, y + h - 41, x + 2, y + 49, "mad4")
+        for n in range(6):
+            bx = x + w - 10 - n * 15; c.vl(bx, y + h - 40 - n * 22, 26, "mad1")
+        # luz de cima e sombra do vão
+        c.vgrad(x, y, w, 50, "creme2", .5, 0)
+        c.vgrad(x, y + h - 30, w, 30, "sombra3", 0, .5)
+        c.dither(x, y, 8, h, "sombra3", .5)
         quadro(c, 360, 60, 56, 40, foto_familia, moldura="ocre0")
         quadro(c, 440, 70, 30, 36, lambda cc, a, b, ww, hh: (cc.rect(a, b, ww, hh, "azul3"), cc.ell(a + 6, b + 6, ww - 12, hh - 8, "rosa1")))
         for k, col in enumerate(("tijolo0", "tijolo1", "ocre1", "tijolo1")):
@@ -339,11 +350,7 @@ def mata(c, base, alt, cor, cor2, seed):
 
 def quintal_1994(i):
     c = Cv(seed=30 + i)
-    ceu(c, 200)
-    for cx, cy, s in ((80, 30, 1), (300, 50, 0.8), (520, 24, 1.1)):
-        for dx, dy, rw in ((0, 6, 60), (16, 0, 36), (38, 3, 40), (10, 10, 50)):
-            c.ell(int(cx + dx * s), cy + dy, int(rw * s), 14, "azul4")
-        c.hl(cx + 6, cy + 19, int(80 * s), "azul3")
+    # céu transparente: o jogo põe o céu e as nuvens andando atrás
     mata(c, 216, 34, "verde1", "verde2", 3 + i)
     mata(c, 222, 14, "verde0", "verde1", 9 + i)
     # grama
@@ -634,8 +641,12 @@ def relogio_sala():
     tabua(c, 8, 60, W_ - 16, 140, ramp=("mad0", "mad0", "mad1", "mad2", "mad3"))
     c.rect(12, 74, W_ - 24, 118, "sombra2")
     c.rect(14, 76, W_ - 28, 114, "sombra3")
-    c.rect(36, 76, 2, 88, "ocre0"); c.ell(29, 160, 16, 16, "ocre1"); c.ell(32, 163, 10, 10, "ocre2")  # pêndulo
-    c.line(16, 186, 58, 80, "azul3")
+    # fundo do gabinete com um pouco de luz para o pêndulo aparecer
+    c.vgrad(14, 76, W_ - 28, 114, "mad0", .5, .1)
+    c.rect(26, 118, 22, 3, "ocre0")  # régua de latão onde o peso desce
+    # reflexo no vidro (faixa pontilhada, não uma linha)
+    for i in range(10):
+        c.dither(46 - i, 80 + i * 10, 3, 10, "azul1", .25)
     tabua(c, 2, 198, W_ - 4, 42, ramp=("mad0", "mad0", "mad1", "mad2", "mad3"))
     # capelo
     tabua(c, 4, 4, W_ - 8, 58, ramp=("mad0", "mad0", "mad1", "mad2", "mad3"))
@@ -645,7 +656,13 @@ def relogio_sala():
     for a in range(12):
         ang = a / 12 * math.tau
         c.px(cx + int(math.cos(ang) * 20), cy + int(math.sin(ang) * 20), "sombra2")
-    c.line(cx, cy, cx + 8, cy - 10, "sombra"); c.line(cx, cy, cx - 2, cy + 14, "sombra")
+    c.ell(cx - 2, cy - 2, 5, 5, "ocre0")
+    return c
+
+def relogio_pendulo():
+    c = Cv(16, 100, seed=63)
+    c.rect(7, 0, 2, 86, "ocre1"); c.vl(7, 0, 86, "ocre2")
+    c.ell(0, 82, 16, 16, "ocre0"); c.ell(1, 83, 14, 14, "ocre1"); c.ell(3, 85, 8, 8, "ocre2"); c.px(5, 87, "creme2")
     return c
 
 def arvore():
@@ -666,9 +683,13 @@ def arvore():
             rr = r.randrange(rad // 2, rad)
             c.ell(x - rr // 2, y - rr // 2, rr, int(rr * .8), ramp[0])
             c.ell(x - rr // 2 + 2, y - rr // 2, rr - 4, int(rr * .5), ramp[1])
-    # balanço
-    c.vl(170, 112, 150, "creme0"); c.vl(200, 108, 154, "creme0")
-    tabua(c, 162, 260, 46, 8, veio=False)
+    return c
+
+def balanco():
+    c = Cv(48, 164, seed=75)
+    c.vl(8, 0, 154, "creme0"); c.vl(9, 0, 154, "creme2"); c.vl(38, 0, 154, "creme0"); c.vl(39, 0, 154, "creme2")
+    tabua(c, 0, 152, 48, 9, veio=False)
+    c.hl(0, 160, 48, "mad0")
     return c
 
 def cabana():
@@ -720,6 +741,21 @@ def velho():
     c.rect(14, 120, 10, 14, "sombra"); c.rect(34, 120, 10, 14, "sombra")
     return c
 
+ROUPAS = [("tijolo2", 30, 34), ("azul2", 26, 40), ("ocre2", 34, 26), ("branco", 30, 44)]
+
+def roupa(i):
+    col, w, h = ROUPAS[i]
+    c = Cv(w, h + 6, seed=80 + i)
+    c.rect(0, 4, w, h, col); c.hl(0, 4, w, "branco" if col != "branco" else "creme0"); c.dither(0, 4 + h // 2, w, h // 2, "sombra3", .15)
+    c.vl(0, 4, h, "sombra3"); c.vl(w - 1, 4, h, "sombra3")
+    c.rect(4, 0, 3, 7, "mad4"); c.rect(w - 7, 0, 3, 7, "mad4")
+    if i == 1:  # camiseta do Oliver com o número 7
+        c.rect(9, 14, 8, 3, "branco"); c.rect(14, 14, 3, 14, "branco")
+    return c
+
+def varal_vazio():
+    return Cv(180, 60, seed=74)
+
 def varal_roupas():
     W_, H_ = 180, 60
     c = Cv(W_, H_, seed=74)
@@ -733,12 +769,43 @@ def varal_roupas():
         x += w + 12
     return c
 
+def ceu_fundo():
+    c = Cv(seed=90)
+    c.rect(0, 0, W, H, "azul2")
+    c.vgrad(0, 0, W, 220, "azul3", 0.0, 1.0)
+    c.vgrad(0, 160, W, 60, "azul4", 0.0, 0.6)
+    return c
+
+def nuvem(n):
+    larg = (96, 64, 44)[n]
+    c = Cv(larg, 26, seed=100 + n)
+    s_ = larg / 96
+    for dx, dy, rw in ((0, 8, 60), (18, 0, 38), (42, 4, 44), (12, 12, 64)):
+        c.ell(int(dx * s_), int(dy * s_) + 2, max(8, int(rw * s_)), max(6, int(16 * s_)), "azul4")
+    c.hl(int(6 * s_), int(24 * s_), int(80 * s_), "azul3")
+    c.dither(0, int(16 * s_), larg, 8, "azul3", .25, skip="vazio")
+    return c
+
+def estatica(f):
+    c = Cv(68, 56, seed=200 + f)
+    r = random.Random(300 + f)
+    for y in range(56):
+        faixa = (y + f * 7) % 19 < 2
+        for x in range(68):
+            v = r.random() + (.25 if faixa else 0)
+            c.px(x, y, "branco" if v > .74 else "cinza1" if v > .46 else "sombra3")
+    return c
+
 MOVEIS = {
     "quarto_menino.beliche": beliche, "quarto_menino.bau": bau, "quarto_menino.bau.aberto": bau_aberto,
     "quarto_menino.guarda_roupa": guarda_roupa, "quarto_menino.guarda_roupa.reflexo": espelho_reflexo, "quarto_menino.calendario": calendario,
     "sala_1994.sofa": sofa, "sala_1994.tv": tv, "sala_1994.tv.chiando": lambda: tv_estatica(1), "sala_1994.relogio": relogio_sala,
     "quintal_1994.arvore": arvore, "quintal_1994.cabana": cabana, "quintal_1994.cabana.aberta": cabana_aberta,
-    "quintal_1994.velho": velho, "quintal_1994.varal": varal_roupas,
+    "quintal_1994.velho": velho, "quintal_1994.varal": varal_vazio,
+    "anim.relogio.pendulo": relogio_pendulo, "anim.balanco": balanco,
+    "anim.roupa.1": lambda: roupa(0), "anim.roupa.2": lambda: roupa(1), "anim.roupa.3": lambda: roupa(2), "anim.roupa.4": lambda: roupa(3),
+    "anim.ceu": ceu_fundo, "anim.nuvem.1": lambda: nuvem(0), "anim.nuvem.2": lambda: nuvem(1), "anim.nuvem.3": lambda: nuvem(2),
+    "anim.tv.estatica.1": lambda: estatica(0), "anim.tv.estatica.2": lambda: estatica(1), "anim.tv.estatica.3": lambda: estatica(2),
     "item.lanterna": lanterna_icone, "item.lanterna_acesa": lambda: lanterna_icone(True),
     "item.pilhas": pilhas_icone, "item.carrinho_oliver": carrinho_icone,
 }

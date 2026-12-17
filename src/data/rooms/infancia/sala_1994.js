@@ -2,11 +2,13 @@
 
 import { closeupRelogio } from "../../../systems/infancia.js";
 import { talvezMontarLanterna } from "./comum.js";
+import { animRelogio, animTv, ceuComNuvens } from "../../../systems/animInfancia.js";
 
 export const sala1994 = {
     id: "sala_1994",
     name: "Sala",
     width: 1280,
+    ambient: (k, h) => ceuComNuvens(k, h, { nuvens: 5, altura: 110 }),
 
     entities: [
         {
@@ -29,6 +31,7 @@ export const sala1994 = {
         },
         {
             id: "relogio", label: "Relógio do vovô",
+            anim: animRelogio,
             x: 180, y: 182, w: 76, h: 248,
             actions: ["Examinar"],
             on: {
@@ -62,6 +65,7 @@ export const sala1994 = {
         },
         {
             id: "tv", label: "Televisão",
+            anim: animTv,
             x: 545, y: 226, w: 132, h: 160,
             initial: "desligada",
             actions: ["Examinar", "Usar"],

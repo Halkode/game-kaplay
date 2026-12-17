@@ -1,11 +1,13 @@
 // 1994 · Quintal. A cabana, a trilha para a mata, e o velho perto da cerca.
 
 import { closeupVelhoVislumbre, finalCabana } from "../../../systems/infancia.js";
+import { animArvore, animCabana, animVelho, animVaral, ceuComNuvens } from "../../../systems/animInfancia.js";
 
 export const quintal1994 = {
     id: "quintal_1994",
     name: "Quintal",
     width: 1280,
+    ambient: (k, h) => ceuComNuvens(k, h, { nuvens: 8, altura: 130 }),
 
     entities: [
         {
@@ -16,6 +18,7 @@ export const quintal1994 = {
         },
         {
             id: "varal", label: "Varal",
+            anim: animVaral,
             x: 532, y: 154, w: 180, h: 60,
             actions: ["Examinar"],
             on: {
@@ -26,6 +29,7 @@ export const quintal1994 = {
         },
         {
             id: "cabana", label: "Cabana",
+            anim: animCabana,
             x: 640 + 196, y: 218, w: 232, h: 208, z: 40,
             initial: "fechada",
             actions: ["Examinar", "Entrar"],
@@ -66,6 +70,7 @@ export const quintal1994 = {
         },
         {
             id: "velho", label: "Velho", z: 30,
+            anim: animVelho,
             x: 640 + 470, y: 236, w: 60, h: 136,
             initial: "parado",
             hiddenWhen: ["sumiu"],
@@ -80,6 +85,7 @@ export const quintal1994 = {
         },
         {
             id: "arvore", label: "Balanço",
+            anim: animArvore,
             x: 640 + 590, y: 196, w: 240, h: 330, z: 20,
             actions: ["Examinar"],
             on: { Examinar: "O balanço que o papai pendurou na mangueira. Ainda está balançando um pouquinho, sem ninguém." },

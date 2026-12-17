@@ -104,7 +104,11 @@ export function registerRoomScene(k, roomDef) {
         });
 
         // ── Wrap-around: objetos reaparecem do outro lado ao girar a câmera ──
-        function wrapAround() {
+        // `meio` = distância de pos.x até o centro do objeto (paredes e entidades
+        // usam o canto esquerdo como pos). Comparar o centro evita que, numa sala
+        // de só 2 paredes, a parede da esquerda pule para o outro lado cedo demais
+        // e deixe metade da tela preta.
+        function wrapAround(meio = 0) {
             if (!wrap) return { id: "noWrap" };
             return {
                 id: "wrapAround",
@@ -112,8 +116,9 @@ export function registerRoomScene(k, roomDef) {
                 update() {
                     const camX = k.getCamPos().x;
                     const half = ROOM_WIDTH / 2;
-                    if (this.pos.x < camX - half) this.pos.x += ROOM_WIDTH;
-                    else if (this.pos.x > camX + half) this.pos.x -= ROOM_WIDTH;
+                    const c = this.pos.x + meio;
+                    if (c < camX - half) this.pos.x += ROOM_WIDTH;
+                    else if (c > camX + half) this.pos.x -= ROOM_WIDTH;
                 },
             };
         }
@@ -127,19 +132,22 @@ export function registerRoomScene(k, roomDef) {
             const x = i * VIEW_WIDTH;
             const sprite = resolveSprite(room.wallSprite || `${room.id}.parede`, String(i + 1));
             if (sprite) {
-                k.add([k.sprite(sprite, { width: VIEW_WIDTH, height: VIEW_HEIGHT }), k.pos(x, 0), k.z(0), wrapAround()]);
+                k.add([k.sprite(sprite, { width: VIEW_WIDTH, height: VIEW_HEIGHT }), k.pos(x, 0), k.z(0), wrapAround(VIEW_WIDTH / 2)]);
                 continue;
             }
-            k.add([k.rect(VIEW_WIDTH, VIEW_HEIGHT), k.pos(x, 0), k.color(wallColor), k.z(0), wrapAround()]);
-            k.add([k.rect(2, VIEW_HEIGHT), k.pos(x + VIEW_WIDTH - 2, 0), k.color(10, 10, 15), k.z(1), wrapAround()]);
+            k.add([k.rect(VIEW_WIDTH, VIEW_HEIGHT), k.pos(x, 0), k.color(wallColor), k.z(0), wrapAround(VIEW_WIDTH / 2)]);
+            k.add([k.rect(2, VIEW_HEIGHT), k.pos(x + VIEW_WIDTH - 2, 0), k.color(10, 10, 15), k.z(1), wrapAround(1)]);
             k.add([
                 k.rect(VIEW_WIDTH, FLOOR_HEIGHT),
                 k.pos(x, VIEW_HEIGHT - FLOOR_HEIGHT),
                 k.color(k.Color.fromHex(room.floorColor || "#1c1917")),
                 k.z(1),
-                wrapAround(),
+                wrapAround(VIEW_WIDTH / 2),
             ]);
         }
+
+        // Fundo vivo da sala (céu com nuvens atrás das janelas, folhas, etc.)
+        room.ambient?.(k, { wrapAround, ROOM_WIDTH });
 
         // ── Entidades ──
         // Cada entidade é um nó raiz (posição + hitbox) com um filho "visual"
@@ -166,7 +174,25 @@ export function registerRoomScene(k, roomDef) {
             // Área clicável sem desenho próprio (a porta/janela já está pintada na parede)
             if (entity.hotspot && !sprite) return;
             if (sprite) {
-                root.add([k.sprite(sprite, { width: entity.w, height: entity.h }), "visual"]);
+                // Âncora no pé do objeto: balançar, respirar e o "aperto" ao tocar
+                // giram/esticam a partir do chão, como coisa de verdade.
+                const visual = root.add([
+                    k.sprite(sprite, { width: entity.w, height: entity.h }),
+                    k.pos(entity.w / 2, entity.h), k.anchor("bot"), k.rotate(0), k.scale(1), k.opacity(1),
+                    "visual",
+                ]);
+                // As animações de cada objeto mexem em baseScale/baseAngle;
+                // o "aperto" do toque (mola amortecida) entra por cima.
+                visual.baseScale = k.vec2(1, 1);
+                visual.baseAngle = 0;
+                visual.tocadoEm = -99;
+                visual.onUpdate(() => {
+                    const t = k.time() - visual.tocadoEm;
+                    const m = t < 0.8 ? 0.07 * Math.exp(-6 * t) * Math.cos(18 * t) : 0;
+                    visual.scale = k.vec2(visual.baseScale.x * (1 + m), visual.baseScale.y * (1 - m));
+                    visual.angle = visual.baseAngle;
+                });
+                entity.anim?.(k, visual, { root, state: st, entity });
                 return;
             }
             // Placeholder: retângulo com a cor da entidade (clareia quando aberto/ligado)
@@ -180,7 +206,7 @@ export function registerRoomScene(k, roomDef) {
             const root = k.add([
                 k.pos(entity.x - entity.w / 2, entity.y - entity.h / 2),
                 k.z(entity.z ?? 50),
-                wrapAround(),
+                wrapAround(entity.w / 2),
             ]);
             const node = { entity, root, visualKey: null };
             nodes.set(entity.id, node);
@@ -252,6 +278,8 @@ export function registerRoomScene(k, roomDef) {
                     if (!node) return console.warn(`Entidade "${id}" não está na sala ${room.id}`);
                     return runInteraction(scene, node.entity, action);
                 },
+                cam(x) { camX = x; },
+                fecharMenu() { ui.activeMenu?.destroy(); ui.activeMenu = null; },
             };
         }
 
@@ -284,7 +312,8 @@ export function registerRoomScene(k, roomDef) {
         k.onUpdate(() => {
             const mouse = k.mousePos();
             // Com o menu de ações aberto, o objeto escolhido continua destacado.
-            const current = ui.activeMenu ? (ui.menuTarget ?? null) : isBlocked() ? null : getEntityUnderMouse(mouse);
+            const emCloseup = k.get("closeup").length > 0;
+            const current = emCloseup ? null : ui.activeMenu ? (ui.menuTarget ?? null) : isBlocked() ? null : getEntityUnderMouse(mouse);
             if (current !== hovered) {
                 if (hovered?.tooltip?.exists()) hovered.tooltip.hidden = true;
                 if (current) {
@@ -322,6 +351,7 @@ export function registerRoomScene(k, roomDef) {
         });
 
         function openMenuAt(hit) {
+            hit.root.get("visual").forEach((v) => { v.tocadoEm = k.time(); });
             // O menu vive na camada de interface (320x180): converte da tela.
             const sp = k.toScreen(hit.root.pos).scale(1 / UI_SCALE);
             const ew = hit.entity.w / UI_SCALE, eh = hit.entity.h / UI_SCALE;

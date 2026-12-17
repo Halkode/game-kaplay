@@ -27,11 +27,14 @@ export function startInfancia() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 function openCloseup(k) {
-    const root = k.add([k.pos(0, 0), k.fixed(), k.z(Z), "tela", "closeup"]);
+    // a cena entra com um leve "chegar perto" (zoom a partir do centro)
+    const root = k.add([k.pos(W / 2, H / 2), k.scale(1.08), k.fixed(), k.z(Z), "tela", "closeup"]);
+    const inner = root.add([k.pos(-W / 2, -H / 2)]);
+    k.tween(1.08, 1, 0.6, (v) => { if (root.exists()) root.scale = k.vec2(v); }, k.easings.easeOutCubic);
     // entra com um fade curto a partir do preto
     const veil = k.add([k.rect(W, H), k.pos(0, 0), k.color(0, 0, 0), k.opacity(1), k.fixed(), k.z(Z + 20), "tela"]);
     k.tween(1, 0, 0.35, (v) => { if (veil.exists()) veil.opacity = v; }).then(() => veil.destroy());
-    const layer = (comps) => root.add(comps);
+    const layer = (comps) => inner.add(comps);
     const close = () => new Promise((resolve) => {
         const out = k.add([k.rect(W, H), k.pos(0, 0), k.color(0, 0, 0), k.opacity(0), k.fixed(), k.z(Z + 20), "tela"]);
         k.tween(0, 1, 0.25, (v) => { if (out.exists()) out.opacity = v; }).then(() => {
