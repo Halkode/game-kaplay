@@ -19,6 +19,8 @@ function createInitialState() {
         savedCamX: null,        // posição de câmera ao voltar de um minigame
         ending: null,           // id do final (ver data/endings.js)
         currentRoom: null,
+        dateLabel: null,        // data do capítulo mostrada no topo (ex.: "14 mar 1994")
+        chapter: null,          // "infancia", "adolescencia", ...
         ...createInjuryState(),
     };
 }

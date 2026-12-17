@@ -1,3 +1,4 @@
+import { UI_W, UI_H } from "./../config/game.js";
 // Transições de cena para o jogo.
 //
 // Exports:
@@ -13,7 +14,7 @@
  */
 export function fadeIn(k, duration = 0.5) {
     const overlay = k.add([
-        k.rect(k.width(), k.height()),
+        k.rect(UI_W, UI_H),
         k.pos(0, 0),
         k.fixed(),
         k.color(0, 0, 0),
@@ -34,7 +35,7 @@ export function fadeIn(k, duration = 0.5) {
 export function fadeOut(k, duration = 0.45) {
     return new Promise((resolve) => {
         const overlay = k.add([
-            k.rect(k.width(), k.height()),
+            k.rect(UI_W, UI_H),
             k.pos(0, 0),
             k.fixed(),
             k.color(0, 0, 0),
@@ -59,7 +60,7 @@ export function fadeOut(k, duration = 0.45) {
  */
 export function fadeOutAndGo(k, scene, duration = 0.4, data = undefined) {
     const overlay = k.add([
-        k.rect(k.width(), k.height()),
+        k.rect(UI_W, UI_H),
         k.pos(0, 0),
         k.fixed(),
         k.color(0, 0, 0),

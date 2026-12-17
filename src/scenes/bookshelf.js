@@ -1,3 +1,4 @@
+import { UI_W, UI_H, UI_SCALE } from "../config/game.js";
 // scenes/bookshelf.js
 // Minigame da estante: close-up da estante do quarto 1.
 // Passe o mouse para ler a lombada, clique para puxar um livro. O livro sem
@@ -37,9 +38,11 @@ const TILT = -7;     // inclinação do livro puxado, em graus
 export function bookshelfScene(k) {
     k.scene("bookshelf", () => {
         k.setCursor("default");
-        k.setCamPos(k.width() / 2, k.height() / 2);
-        const W = k.width();
-        const H = k.height();
+                // Telas cheias desenhadas em 320x180 e ampliadas 2x pela câmera.
+        const W = UI_W;
+        const H = UI_H;
+        k.setCamScale(UI_SCALE);
+        k.setCamPos(W / 2, H / 2);
 
         // ── Fundo ──────────────────────────────────────────────────────────
         const bg = resolveSprite("estante_mg.fundo");

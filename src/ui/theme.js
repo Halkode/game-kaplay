@@ -5,6 +5,7 @@
 // um amarelo de vela para o que é interativo e um vermelho para perigo.
 
 import jerseyUrl from "../assets/fontes/Jersey10-Regular.ttf?url";
+import { UI_SCALE, UI_W, UI_H } from "../config/game.js";
 
 export const PALETTE = {
     ink: "#0b0a10",      // preto azulado (contornos, fundo de painel)
@@ -135,7 +136,7 @@ export function loadIcons(k) {
 
 /** Vinheta: escurece as bordas da tela para dar clima e guiar o olhar ao centro. */
 function loadVignette(k) {
-    const W = 240, H = 160;
+    const W = UI_W, H = UI_H;
     const canvas = document.createElement("canvas");
     canvas.width = W;
     canvas.height = H;
@@ -167,6 +168,8 @@ const ACTION_LOOK = {
     "Ligar Luz": { label: "Acender", icon: "luz" },
     "Desligar Luz": { label: "Apagar", icon: "luz" },
     Fechar: { label: "Fechar", icon: "porta" },
+    Entrar: { label: "Entrar", icon: "porta" },
+    Procurar: { label: "Procurar", icon: "pegar" },
 };
 
 export function actionLook(action) {
@@ -187,4 +190,26 @@ export function addPanel(k, { w, h, pos, z = 10000, fixed = true, tags = [] }) {
     panel.add([k.rect(w - 4, h - 4), k.pos(2, 2), k.color(col(k, "panel"))]);
     panel.add([k.rect(w - 4, 1), k.pos(2, 2), k.color(col(k, "panel2"))]); // brilho no topo
     return panel;
+}
+
+// ── Camada de interface ─────────────────────────────────────────────────────
+// As salas são 640x360, mas a interface é pensada em 320x180 e desenhada 2x,
+// para o texto e os botões terem bom tamanho no celular.
+// Todo objeto de topo com `fixed()` vai para dentro de uma raiz com scale(2).
+// Quem precisa ficar na resolução cheia da tela (close-ups, luz) leva a tag "tela".
+export function installUiLayer(k) {
+    const originalAdd = k.add.bind(k);
+    let root = null;
+    const uiRoot = () => {
+        if (!root || !root.exists()) {
+            root = originalAdd([k.pos(0, 0), k.scale(UI_SCALE), k.fixed(), k.z(1000), "uiroot"]);
+        }
+        return root;
+    };
+    k.add = (comps) => {
+        if (Array.isArray(comps) && !comps.includes("tela") && comps.some((c) => c && c.id === "fixed")) {
+            return uiRoot().add(comps);
+        }
+        return originalAdd(comps);
+    };
 }

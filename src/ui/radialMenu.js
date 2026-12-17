@@ -1,3 +1,4 @@
+import { UI_W, UI_H } from "./../config/game.js";
 // Menu de ações: abre ao lado do objeto clicado.
 //
 // Cada ação vira uma "pílula" escura com ícone + verbo, no estilo dos painéis
@@ -46,12 +47,12 @@ export function createRadialMenu(k, clickPos, availableActions, onAction, stateR
     const a = anchor ?? { x: clickPos.x, y: clickPos.y, w: 0, h: 0 };
     let x = Math.round(a.x + a.w + SIDE_GAP);
     let fromX = Math.round(a.x + a.w);
-    if (x + W > k.width() - 2) {
+    if (x + W > UI_W - 2) {
         x = Math.round(a.x - SIDE_GAP - W);
         fromX = Math.round(a.x - W);
     }
-    if (x < 2) { x = Math.round(k.clamp(clickPos.x - W / 2, 2, k.width() - W - 2)); fromX = x; }
-    const top = Math.round(k.clamp(a.y + a.h / 2 - totalH / 2, 22, k.height() - totalH - 2));
+    if (x < 2) { x = Math.round(k.clamp(clickPos.x - W / 2, 2, UI_W - W - 2)); fromX = x; }
+    const top = Math.round(k.clamp(a.y + a.h / 2 - totalH / 2, 22, UI_H - totalH - 2));
 
     const menu = {
         items,

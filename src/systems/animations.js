@@ -1,3 +1,4 @@
+import { UI_W, UI_H } from "./../config/game.js";
 // Biblioteca de animações reutilizáveis para o jogo.
 // Todas as funções recebem `k` (instância Kaplay) como primeiro argumento.
 
@@ -10,7 +11,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 export function flickerLight(k, turningOn, onDone) {
     const glow = k.add([
-        k.rect(k.width(), k.height()),
+        k.rect(UI_W, UI_H),
         k.pos(0, 0),
         k.fixed(),
         k.color(255, 235, 160),   // brilho amarelo-quente de incandescente
@@ -45,7 +46,7 @@ export function flickerLight(k, turningOn, onDone) {
 // ─────────────────────────────────────────────────────────────────────────────
 export function flashScreen(k, r = 255, g = 255, b = 255, intensity = 0.6, duration = 0.15) {
     const flash = k.add([
-        k.rect(k.width(), k.height()),
+        k.rect(UI_W, UI_H),
         k.pos(0, 0),
         k.fixed(),
         k.color(r, g, b),

@@ -7,6 +7,9 @@
   com a paleta do jogo e ajustados em `tools/arte/cenas.py`. Originais em
   `tools/arte/fontes/`. Uso conforme os termos do PixelLab
   (https://pixellab.ai/termsofservice).
+- **Capítulo da infância (casa de 1994, quintal, cabana e todos os close-ups):**
+  desenhados por código em `tools/arte/infancia.py`, feitos para este projeto.
+  Nenhuma imagem do PixelLab entra nesse capítulo.
 - Nenhum pacote de arte de terceiros foi baixado.
 
 ## Fontes

@@ -1,3 +1,4 @@
+import { UI_W, UI_H, UI_SCALE } from "../config/game.js";
 // Tela inicial.
 //
 // Uma casa escura à noite, com uma única janela acesa piscando, lua fria e
@@ -8,11 +9,15 @@ import { resetGameState } from "../core/state.js";
 import { FIRST_ROOM, GAME_TITLE } from "../config/game.js";
 import { col, FONT_BODY, FONT_TITLE } from "../ui/theme.js";
 import { sfx, startAmbience } from "../systems/sfx.js";
+import { startInfancia } from "../systems/infancia.js";
 
 export function menuScene(k) {
     k.scene("menu", () => {
-        const W = k.width();
-        const H = k.height();
+        // Telas cheias desenhadas em 320x180 e ampliadas 2x pela câmera.
+        const W = UI_W;
+        const H = UI_H;
+        k.setCamScale(UI_SCALE);
+        k.setCamPos(W / 2, H / 2);
         k.setBackground(k.Color.fromHex("#0d0c16"));
 
         let isStarting = false;
@@ -135,6 +140,7 @@ export function menuScene(k) {
         addButton("Jogar", k.vec2(W / 2, 46), async () => {
             await fadeOut(k, 0.45);
             resetGameState(); // toda partida começa do zero
+            startInfancia();
             k.go(FIRST_ROOM);
         });
 

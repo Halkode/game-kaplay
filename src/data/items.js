@@ -2,6 +2,12 @@
 // Ícone: src/assets/sprites/itens/item.<id>.png (16x16). Sem arquivo → placeholder.
 
 export const ITEMS = {
+    // 1994
+    lanterna:          { name: "Lanterna",           artigo: "a lanterna",         description: "A lanterna do papai. Sem pilha." },
+    pilhas:            { name: "Pilhas",             artigo: "as pilhas",          description: "Duas pilhas pequenas, tiradas do controle da TV." },
+    lanterna_acesa:    { name: "Lanterna com pilha", artigo: "a lanterna",         description: "Acende. Luz amarelinha e fraca." },
+    carrinho_oliver:   { name: "Carrinho do Oliver", artigo: "o carrinho do Oliver", description: "Vermelho, com a tinta gasta de tanto brincar. Estava no chão da cabana." },
+
     chave_velha:       { name: "Chave velha",        artigo: "a chave velha",       description: "Enferrujada. Estava atrás de um livro da estante." },
     quadro_quarto:     { name: "Quadro", artigo: "o quadro",             description: "Pintura de 1987. No verso: \"Quando a porta não abre, a janela canta.\"" },
     chave_ventilacao:  { name: "Chave pequena", artigo: "a chave pequena",      description: "Amarrada a um barbante. Estava dentro da ventilação." },

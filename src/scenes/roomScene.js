@@ -14,11 +14,11 @@ import { getAvailableActions, runInteraction, stateKey, isOpenState } from "../s
 import { gameState } from "../core/state.js";
 import { resolveSprite, reportMissingSprites } from "../assets/loader.js";
 import { navigationConfig, applyNavigationConfig } from "../config/navigation.js";
-import { VIEW_WIDTH, VIEW_HEIGHT } from "../config/game.js";
+import { VIEW_WIDTH, VIEW_HEIGHT, UI_SCALE, UI_W, UI_H } from "../config/game.js";
 import { col, FONT_BODY } from "../ui/theme.js";
 import { sfx, startAmbience } from "../systems/sfx.js";
 
-const DEFAULT_ROOM_WIDTH = VIEW_WIDTH * 4; // 4 paredes de 240px
+const DEFAULT_ROOM_WIDTH = VIEW_WIDTH * 4; // 4 paredes de 640px
 const FLOOR_HEIGHT = 40;
 
 /** Estado inicial vem do campo `initial` de cada entidade. */
@@ -48,6 +48,7 @@ export function registerRoomScene(k, roomDef) {
         }
 
         k.setCursor("default");
+        k.setCamScale(1);
         fadeIn(k, 0.4);
 
         // Estado da UI desta cena
@@ -66,17 +67,19 @@ export function registerRoomScene(k, roomDef) {
         startAmbience();
 
         // Vinheta (bordas escuras) entre a escuridão da sala (z 900) e o HUD (z 1000)
-        k.add([k.sprite("vinheta"), k.pos(0, 0), k.fixed(), k.z(950)]);
+        // De dia (infância) a vinheta é mais leve.
+        k.add([k.sprite("vinheta"), k.pos(0, 0), k.fixed(), k.z(950), k.opacity(gameState.chapter === "infancia" ? 0.45 : 1)]);
 
         // Poeira no ar: alguns pontos claros que flutuam devagar (a casa parece "respirar")
         for (let i = 0; i < 14; i++) {
             const mote = k.add([
-                k.rect(1, 1),
+                k.rect(2, 2),
                 k.pos(k.rand(0, VIEW_WIDTH), k.rand(20, VIEW_HEIGHT - 10)),
                 k.color(col(k, "text")),
                 k.opacity(0),
                 k.fixed(),
                 k.z(940),
+                "tela",
             ]);
             const speed = k.rand(1.5, 4);
             const phase = k.rand(0, Math.PI * 2);
@@ -85,7 +88,7 @@ export function registerRoomScene(k, roomDef) {
                 mote.pos.y -= speed * k.dt();
                 mote.pos.x += Math.sin(k.time() * 0.7 + phase) * 2 * k.dt();
                 mote.opacity = maxOp * (0.5 + 0.5 * Math.sin(k.time() * 1.3 + phase));
-                if (mote.pos.y < 18) { mote.pos.y = VIEW_HEIGHT - 4; mote.pos.x = k.rand(0, VIEW_WIDTH); }
+                if (mote.pos.y < 40) { mote.pos.y = VIEW_HEIGHT - 4; mote.pos.x = k.rand(0, VIEW_WIDTH); }
             });
         }
 
@@ -160,6 +163,8 @@ export function registerRoomScene(k, roomDef) {
             node.visualKey = visualKey;
 
             root.get("visual").forEach((c) => c.destroy());
+            // Área clicável sem desenho próprio (a porta/janela já está pintada na parede)
+            if (entity.hotspot && !sprite) return;
             if (sprite) {
                 root.add([k.sprite(sprite, { width: entity.w, height: entity.h }), "visual"]);
                 return;
@@ -250,6 +255,16 @@ export function registerRoomScene(k, roomDef) {
             };
         }
 
+        // Evento de chegada da sala (ex.: o Oliver propondo o esconde-esconde).
+        // Roda como uma interação, com o mesmo ctx dos objetos.
+        if (room.onEnter) {
+            ui.inDialog = true;
+            k.wait(0.5, () => {
+                ui.inDialog = false;
+                runInteraction(scene, { id: "__chegada", label: room.name, on: { Chegar: room.onEnter } }, "Chegar");
+            });
+        }
+
         // ── Hover / clique ──
         // Percorre do maior z para o menor, para o objeto da frente ganhar.
         function getEntityUnderMouse(mouse) {
@@ -287,12 +302,14 @@ export function registerRoomScene(k, roomDef) {
                 highlight.height = entity.h + 4;
                 highlight.opacity = 0.55 + 0.35 * Math.sin(k.time() * 5);
                 // Etiqueta fica em cima do objeto (ou embaixo, se não couber), sem sair da tela
-                const sp = k.toScreen(root.pos);
+                // A etiqueta vive na camada de interface (320x180): converte da tela.
+                const sp = k.toScreen(root.pos).scale(1 / UI_SCALE);
+                const ew = entity.w / UI_SCALE, eh = entity.h / UI_SCALE;
                 const tw = hovered.tooltip.width;
                 let ty = Math.round(sp.y) - 3;
-                if (ty < 30) ty = Math.round(sp.y + entity.h) + 14;
-                const tx = k.clamp(Math.round(sp.x + entity.w / 2), tw / 2 + 2, k.width() - tw / 2 - 2);
-                hovered.tooltip.pos = k.vec2(Math.round(tx), Math.min(ty, k.height() - 2));
+                if (ty < 30) ty = Math.round(sp.y + eh) + 14;
+                const tx = k.clamp(Math.round(sp.x + ew / 2), tw / 2 + 2, UI_W - tw / 2 - 2);
+                hovered.tooltip.pos = k.vec2(Math.round(tx), Math.min(ty, UI_H - 2));
             }
         });
 
@@ -305,12 +322,14 @@ export function registerRoomScene(k, roomDef) {
         });
 
         function openMenuAt(hit) {
-            const sp = k.toScreen(hit.root.pos);
+            // O menu vive na camada de interface (320x180): converte da tela.
+            const sp = k.toScreen(hit.root.pos).scale(1 / UI_SCALE);
+            const ew = hit.entity.w / UI_SCALE, eh = hit.entity.h / UI_SCALE;
             const EDGE = 40;
-            const mX = k.clamp(sp.x + hit.entity.w / 2, EDGE, k.width() - EDGE);
-            const mY = k.clamp(sp.y + hit.entity.h / 2, EDGE, k.height() - EDGE);
+            const mX = k.clamp(sp.x + ew / 2, EDGE, UI_W - EDGE);
+            const mY = k.clamp(sp.y + eh / 2, EDGE, UI_H - EDGE);
 
-            const anchor = { x: sp.x, y: sp.y, w: hit.entity.w, h: hit.entity.h };
+            const anchor = { x: sp.x, y: sp.y, w: ew, h: eh };
             ui.menuTarget = hit;
             ui.activeMenu = createRadialMenu(k, k.vec2(mX, mY), getAvailableActions(room, hit.entity), (action) => {
                 ui.activeMenu = null;
@@ -321,8 +340,8 @@ export function registerRoomScene(k, roomDef) {
         // No modo Tela/Touch o menu abre ao SOLTAR o dedo, para dar tempo de
         // saber se foi um toque ou um arrasto (arrastar gira a sala).
         const touchMode = () => gameState.settings.controlMode !== "mouse";
-        const overHud = () => k.mousePos().y < 20 || k.get("navbtn").some((b) => !b.hidden && b.isHovering());
-        const DRAG_START = 6;   // pixels do jogo antes de um toque virar arrasto
+        const overHud = () => k.mousePos().y < 20 * UI_SCALE || k.get("navbtn", { recursive: true }).some((b) => !b.hidden && b.isHovering());
+        const DRAG_START = 12;  // pixels da tela antes de um toque virar arrasto
         let press = null;       // { x, camX, dragging }
 
         k.onClick(() => {

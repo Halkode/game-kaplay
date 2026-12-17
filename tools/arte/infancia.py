@@ -1,0 +1,1109 @@
+"""Arte do capítulo 1 (infância, 1994) em 640x360.
+
+Paleta quente e clara, de tarde ensolarada. As paredes saem daqui, desenhadas
+pixel a pixel; os móveis grandes vieram do PixelLab com a mesma paleta forçada
+(ver CREDITS.md) e ficam em src/assets/sprites/infancia/.
+
+Rodar:  python3 tools/arte/infancia.py
+"""
+import os, math, random
+from PIL import Image, ImageDraw
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.normpath(os.path.join(HERE, "..", "..", "src", "assets", "sprites", "infancia"))
+W, H = 640, 360
+FLOOR_Y = 290
+
+# Paleta de 1994 (a mesma passada ao PixelLab como paleta forçada).
+P = dict(
+    sombra="#1a1220", sombra2="#2b1d26", sombra3="#3d2a2e",
+    mad0="#4f3226", mad1="#6b4430", mad2="#8a5a3a", mad3="#a8724a", mad4="#c8935e", mad5="#e0b47e",
+    creme="#f2deb0", creme2="#fff1cf", creme0="#d9c08f", branco="#fff8ea",
+    salvia0="#6f8a62", salvia1="#8fa877", salvia2="#b5c690",
+    ocre0="#b8862f", ocre1="#d6a648", ocre2="#ecc66a",
+    tijolo0="#7a2e2a", tijolo1="#a8443a", tijolo2="#d0664a", tijolo3="#e8916a",
+    azul0="#2e4a6b", azul1="#47719a", azul2="#6fa0c8", azul3="#a9d0e8", azul4="#dcefff",
+    verde0="#1f3a2a", verde1="#2f5a36", verde2="#4a7d3e", verde3="#78a64a", verde4="#a8cc62",
+    rosa0="#c87a8a", rosa1="#e8aab0", cinza0="#5a5560", cinza1="#8a8590", cinza2="#c0bcc2",
+)
+
+def rgb(c, a=255):
+    c = P.get(c, c).lstrip("#")
+    return (int(c[0:2], 16), int(c[2:4], 16), int(c[4:6], 16), a)
+
+BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
+
+class Cv:
+    def __init__(s, w=W, h=H, seed=1):
+        s.w, s.h = w, h
+        s.img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        s.d = ImageDraw.Draw(s.img)
+        s.px_ = s.img.load()
+        s.r = random.Random(seed)
+    def px(s, x, y, c, a=255):
+        if 0 <= x < s.w and 0 <= y < s.h:
+            s.px_[int(x), int(y)] = rgb(c, a)
+    def rect(s, x, y, w, h, c, a=255):
+        if w > 0 and h > 0:
+            s.d.rectangle([x, y, x + w - 1, y + h - 1], fill=rgb(c, a))
+    def frame(s, x, y, w, h, c):
+        s.d.rectangle([x, y, x + w - 1, y + h - 1], outline=rgb(c))
+    def hl(s, x, y, w, c): s.rect(x, y, w, 1, c)
+    def vl(s, x, y, h, c): s.rect(x, y, 1, h, c)
+    def line(s, x0, y0, x1, y1, c, w=1): s.d.line([x0, y0, x1, y1], fill=rgb(c), width=w)
+    def poly(s, pts, c): s.d.polygon(pts, fill=rgb(c))
+    def ell(s, x, y, w, h, c): s.d.ellipse([x, y, x + w - 1, y + h - 1], fill=rgb(c))
+    def dither(s, x, y, w, h, c, dens, skip=None):
+        """skip: cor que não recebe o pontilhado (e pixels transparentes também não, se skip='vazio')."""
+        sk = rgb(skip) if skip and skip != "vazio" else None
+        for yy in range(max(0, y), min(s.h, y + h)):
+            row = BAYER[yy % 4]
+            for xx in range(max(0, x), min(s.w, x + w)):
+                if row[xx % 4] < dens * 16:
+                    if skip:
+                        cur = s.px_[xx, yy]
+                        if cur[3] == 0 or cur == sk: continue
+                    s.px_[xx, yy] = rgb(c)
+    def vgrad(s, x, y, w, h, c, d0, d1):
+        for i in range(h):
+            s.dither(x, y + i, w, 1, c, d0 + (d1 - d0) * i / max(1, h - 1))
+    def hgrad(s, x, y, w, h, c, d0, d1):
+        for i in range(w):
+            s.dither(x + i, y, 1, h, c, d0 + (d1 - d0) * i / max(1, w - 1))
+    def speck(s, x, y, w, h, cols, dens):
+        for _ in range(int(w * h * dens)):
+            s.px(x + s.r.randrange(w), y + s.r.randrange(h), s.r.choice(cols))
+    def paste(s, path, x, y):
+        im = Image.open(path).convert("RGBA")
+        s.img.alpha_composite(im, (x, y))
+        s.px_ = s.img.load()
+    def save(s, name):
+        os.makedirs(OUT, exist_ok=True)
+        s.img.save(os.path.join(OUT, name + ".png"), optimize=True)
+
+# ── Peças de parede ──────────────────────────────────────────────────────────
+
+def teto(c, base="creme2", sombra="creme0"):
+    c.rect(0, 0, W, 16, base)
+    c.hl(0, 12, W, sombra); c.hl(0, 15, W, "mad4"); c.hl(0, 16, W, "mad3")
+    c.vgrad(0, 0, W, 12, sombra, 0.35, 0.0)
+
+def rodape(c, y0=278, cor="mad4"):
+    c.rect(0, y0, W, FLOOR_Y - y0, cor)
+    c.hl(0, y0, W, "mad5"); c.hl(0, y0 + 1, W, "creme")
+    c.hl(0, FLOOR_Y - 1, W, "mad1")
+
+def assoalho(c, ramp=("mad1", "mad2", "mad3", "mad4"), seed=3):
+    """Tábuas em perspectiva: fileiras mais altas perto da câmera."""
+    r = random.Random(seed)
+    y = FLOOR_Y
+    h = 6
+    while y < H:
+        c.rect(0, y, W, h, ramp[2])
+        c.hl(0, y, W, ramp[3])
+        c.hl(0, y + h - 1, W, ramp[1])
+        x = -r.randrange(80)
+        while x < W:
+            L = r.randrange(70, 150)
+            c.vl(x, y + 1, h - 2, ramp[0])
+            # veios
+            for _ in range(L // 18):
+                gx = x + r.randrange(max(1, L)); gy = y + 1 + r.randrange(max(1, h - 2))
+                c.hl(gx, gy, r.randrange(4, 12), ramp[1])
+            if r.random() < 0.3:
+                c.rect(x + 2, y + 1, L - 3, h - 2, ramp[2 if r.random() < .5 else 3])
+                c.hl(x + 2, y + 1, L - 3, ramp[3])
+            x += L
+        y += h
+        h = min(14, h + 1)
+    # sombra junto ao rodapé
+    c.vgrad(0, FLOOR_Y, W, 8, "sombra3", 0.5, 0.0)
+
+def cantos(c, cor="sombra3", larg=14):
+    """Escurece as bordas onde uma parede encontra a outra."""
+    c.hgrad(0, 0, larg, FLOOR_Y, cor, 0.45, 0.0)
+    c.hgrad(W - larg, 0, larg, FLOOR_Y, cor, 0.0, 0.45)
+    c.vl(0, 0, FLOOR_Y, cor); c.vl(W - 1, 0, FLOOR_Y, cor)
+
+def papel_listras(c, y0, y1, base, lista, motivo, passo=24):
+    c.rect(0, y0, W, y1 - y0, base)
+    for x in range(0, W, passo):
+        c.rect(x + 2, y0, 6, y1 - y0, lista)
+        c.vl(x + 1, y0, y1 - y0, motivo) if False else None
+    # estrelinhas alternadas
+    for yy in range(y0 + 10, y1 - 4, 22):
+        for x in range(0, W, passo):
+            ox = x + 15 + (6 if (yy // 22) % 2 else 0)
+            c.px(ox, yy, motivo); c.px(ox - 1, yy, motivo); c.px(ox + 1, yy, motivo)
+            c.px(ox, yy - 1, motivo); c.px(ox, yy + 1, motivo)
+
+def papel_damasco(c, y0, y1, base, motivo, claro):
+    c.rect(0, y0, W, y1 - y0, base)
+    for yy in range(y0 + 6, y1, 20):
+        for x in range(0, W, 20):
+            ox = x + (10 if ((yy - y0) // 20) % 2 else 0)
+            # losango pequeno com miolo claro
+            for i in range(-4, 5):
+                w = 4 - abs(i)
+                c.hl(ox - w, yy + i, w * 2 + 1, motivo)
+            c.px(ox, yy, claro)
+            c.px(ox, yy - 6, motivo); c.px(ox, yy + 6, motivo)
+
+def lambri(c, y0, y1, base, luz, sombra, painel=48):
+    c.rect(0, y0, W, y1 - y0, base)
+    c.rect(0, y0, W, 5, luz); c.hl(0, y0 + 5, W, sombra); c.hl(0, y0 - 1, W, sombra)
+    for x in range(6, W, painel):
+        c.frame(x, y0 + 12, painel - 12, y1 - y0 - 20, sombra)
+        c.hl(x + 1, y0 + 13, painel - 14, luz)
+        c.vl(x + 1, y0 + 13, y1 - y0 - 22, luz)
+
+def sol_no_chao(c, x0, x1, alt=60, cor="mad5", dens=0.45, incl=40):
+    for i in range(alt):
+        y = FLOOR_Y + 4 + i
+        dx = int(incl * i / alt)
+        c.dither(x0 + dx, y, x1 - x0, 1, cor, dens * (1 - i / alt * 0.5))
+
+def janela(c, x, y, w, h, vista, cortina="ocre2", cortina_s="ocre1"):
+    """Janela com moldura branca, vista desenhada por vista(c, x, y, w, h) e cortinas."""
+    vista(c, x + 8, y + 8, w - 16, h - 16)
+    # moldura
+    c.rect(x, y, w, 8, "branco"); c.rect(x, y + h - 8, w, 8, "creme")
+    c.rect(x, y, 8, h, "branco"); c.rect(x + w - 8, y, 8, h, "creme")
+    c.rect(x + w // 2 - 3, y, 6, h, "creme2"); c.rect(x, y + h // 2 - 3, w, 6, "creme2")
+    c.frame(x, y, w, h, "creme0"); c.frame(x + 7, y + 7, w - 14, h - 14, "creme0")
+    # parapeito
+    c.rect(x - 8, y + h, w + 16, 7, "creme2"); c.hl(x - 8, y + h + 6, w + 16, "creme0")
+    c.rect(x - 6, y + h + 7, w + 12, 3, "mad3")
+    # cortinas com dobras
+    for lado in (0, 1):
+        cx = x - 22 if lado == 0 else x + w - 6
+        cw = 28
+        c.rect(cx, y - 14, cw, h + 26, cortina)
+        for i in range(0, cw, 7):
+            c.vl(cx + i + 1, y - 14, h + 26, cortina_s)
+            c.vl(cx + i + 4, y - 14, h + 26, "creme2" if i % 14 == 0 else cortina)
+        c.rect(cx, y + h + 8, cw, 4, cortina_s)
+    c.rect(x - 30, y - 20, w + 60, 5, "mad2"); c.hl(x - 30, y - 20, w + 60, "mad4")
+    c.ell(x - 34, y - 22, 9, 9, "mad3"); c.ell(x + w + 25, y - 22, 9, 9, "mad3")
+
+def vista_quintal(c, x, y, w, h, cabana=True):
+    """Céu, árvores ao fundo, grama, cerca e (opcional) a cabana pequena."""
+    c.rect(x, y, w, h, "azul2")
+    c.vgrad(x, y, w, h * 2 // 3, "azul3", 0.0, 0.9)
+    # nuvens
+    for cx, cy in ((x + 14, y + 10), (x + w - 50, y + 22)):
+        for i, (dx, dy, rw) in enumerate(((0, 4, 30), (8, 0, 18), (18, 2, 20))):
+            c.ell(cx + dx, cy + dy, rw, 8, "azul4")
+    hor = y + h * 55 // 100
+    # mata ao fundo
+    r = random.Random(x)
+    for xx in range(x, x + w):
+        t = hor - 10 - int(6 * math.sin(xx / 9.0) + 4 * math.sin(xx / 3.7)) - r.randrange(2)
+        c.vl(xx, t, hor - t, "verde1")
+    c.dither(x, hor - 14, w, 10, "verde0", 0.25)
+    c.rect(x, hor, w, y + h - hor, "verde3")
+    c.dither(x, hor, w, 4, "verde2", 0.5)
+    # cerca
+    c.hl(x, hor + 4, w, "creme0"); c.hl(x, hor + 8, w, "creme0")
+    for xx in range(x + 3, x + w, 9):
+        c.rect(xx, hor + 1, 2, 11, "creme")
+    if cabana:
+        bx, by = x + w * 62 // 100, hor - 12
+        c.rect(bx, by + 6, 26, 18, "mad2"); c.hl(bx, by + 6, 26, "mad3")
+        c.poly([(bx - 3, by + 7), (bx + 13, by - 3), (bx + 29, by + 7)], "tijolo0")
+        c.rect(bx + 10, by + 12, 7, 12, "sombra2")
+        for i in range(0, 26, 4): c.vl(bx + i, by + 8, 16, "mad1")
+    c.speck(x, hor + 12, w, y + h - hor - 12, ["verde2", "verde4"], 0.04)
+
+def porta(c, x, y, w, h, cor=("mad2", "mad3", "mad4", "mad5"), vidro=False):
+    # batente
+    c.rect(x - 8, y - 8, w + 16, h + 8, "creme2")
+    c.vl(x - 8, y - 8, h + 8, "creme0"); c.vl(x + w + 7, y - 8, h + 8, "creme0"); c.hl(x - 8, y - 8, w + 16, "creme0")
+    c.rect(x, y, w, h, cor[1])
+    c.vl(x, y, h, cor[3]); c.hl(x, y, w, cor[3]); c.vl(x + w - 1, y, h, cor[0])
+    # almofadas
+    pw = (w - 18) // 2
+    for i, py in enumerate((y + 10, y + h // 2 + 6)):
+        ph = h // 2 - 20
+        for j in (0, 1):
+            px_ = x + 6 + j * (pw + 6)
+            if vidro and i == 0:
+                c.rect(px_, py, pw, ph, "azul3"); c.dither(px_, py, pw, ph, "azul4", .3)
+                c.line(px_ + 3, py + ph - 4, px_ + pw - 4, py + 3, "branco")
+                c.frame(px_, py, pw, ph, cor[0])
+                continue
+            c.rect(px_, py, pw, ph, cor[2])
+            c.frame(px_, py, pw, ph, cor[0]); c.hl(px_ + 1, py + ph - 1, pw - 1, cor[3]); c.vl(px_ + pw - 1, py + 1, ph - 1, cor[3])
+    # maçaneta
+    c.ell(x + w - 16, y + h // 2, 7, 7, "ocre1"); c.px(x + w - 14, y + h // 2 + 1, "ocre2"); c.px(x + w - 11, y + h // 2 + 5, "ocre0")
+
+def quadro(c, x, y, w, h, desenho, moldura="mad2"):
+    c.rect(x - 4, y - 4, w + 8, h + 8, moldura); c.frame(x - 4, y - 4, w + 8, h + 8, "mad0")
+    c.hl(x - 3, y - 3, w + 6, "mad4")
+    desenho(c, x, y, w, h)
+    c.hgrad(x - 4, y + h + 4, w + 8, 3, "sombra3", 0.3, 0.3)
+
+def poster_dino(c, x, y, w, h):
+    c.rect(x, y, w, h, "tijolo3"); c.vgrad(x, y, w, h, "ocre2", 0.6, 0.0)
+    c.ell(x + w - 22, y + 6, 14, 14, "ocre2")
+    # tiranossauro em silhueta
+    pts = [(x + 8, y + h - 10), (x + 14, y + 32), (x + 26, y + 24), (x + 34, y + 14), (x + 48, y + 12), (x + 52, y + 20),
+           (x + 42, y + 22), (x + 40, y + 34), (x + 50, y + 40), (x + 44, y + 44), (x + 36, y + 40), (x + 34, y + h - 10),
+           (x + 28, y + h - 10), (x + 26, y + 46), (x + 20, y + h - 10)]
+    c.poly(pts, "verde1"); c.px(x + 46, y + 15, "creme2")
+    c.rect(x, y + h - 12, w, 12, "verde0")
+    c.rect(x + 6, y + h - 9, w - 12, 5, "ocre2")
+
+def flamula(c, x, y):
+    c.poly([(x, y), (x + 70, y + 12), (x, y + 24)], "tijolo1")
+    c.poly([(x, y), (x + 70, y + 12), (x, y + 6)], "tijolo2")
+    c.rect(x - 2, y - 2, 4, 28, "mad1")
+    for i in range(4): c.hl(x + 8 + i * 9, y + 11, 6, "creme2")
+
+def foto_familia(c, x, y, w, h):
+    c.rect(x, y, w, h, "azul3"); c.rect(x, y + h * 2 // 3, w, h // 3, "verde3")
+    for i, (hx, hh, col) in enumerate(((6, 22, "azul1"), (15, 26, "tijolo1"), (26, 14, "ocre1"), (33, 11, "verde1"))):
+        c.rect(x + hx, y + h - hh - 2, 6, hh, col); c.ell(x + hx, y + h - hh - 8, 6, 6, "mad5")
+
+# ── Paredes ──────────────────────────────────────────────────────────────────
+
+def quarto_menino(i):
+    c = Cv(seed=10 + i)
+    teto(c)
+    papel_listras(c, 17, 188, "azul3", "azul4", "branco")
+    c.vgrad(0, 17, W, 30, "azul2", 0.4, 0.0)
+    lambri(c, 188, 278, "creme", "creme2", "creme0")
+    rodape(c)
+    assoalho(c)
+    if i == 0:
+        janela(c, 372, 64, 136, 128, vista_quintal)
+        sol_no_chao(c, 360, 520, incl=-60)
+    else:
+        porta(c, 72, 92, 104, 186)
+        quadro(c, 238, 52, 64, 86, poster_dino, moldura="ocre0")
+        flamula(c, 330, 70)
+        # tapete redondo
+        for k, col in enumerate(("tijolo1", "ocre2", "azul1", "creme")):
+            c.ell(220 + k * 10, 316 + k * 3, 220 - k * 20, 36 - k * 6, col)
+    cantos(c)
+    return c
+
+def sala_1994(i):
+    c = Cv(seed=20 + i)
+    teto(c)
+    papel_damasco(c, 17, 176, "ocre1", "ocre0", "ocre2")
+    c.vgrad(0, 17, W, 40, "ocre0", 0.5, 0.0)
+    lambri(c, 176, 278, "mad3", "mad4", "mad1", painel=64)
+    rodape(c, cor="mad2")
+    assoalho(c, ("mad0", "mad1", "mad2", "mad3"), seed=7)
+    if i == 0:
+        # passagem para o corredor (escura, luz fria)
+        x, y, w, h = 40, 92, 96, 186
+        c.rect(x - 8, y - 8, w + 16, h + 8, "mad4"); c.frame(x - 8, y - 8, w + 16, h + 8, "mad1")
+        c.rect(x, y, w, h, "sombra3"); c.vgrad(x, y, w, h, "sombra2", 0.0, 0.8)
+        c.rect(x + 10, y + 30, 30, 70, "azul0"); c.dither(x + 10, y + 30, 30, 70, "azul1", .35)
+        c.poly([(x, y + h), (x + w, y + h), (x + w - 20, y + h - 30), (x + 20, y + h - 30)], "mad1")
+        quadro(c, 360, 60, 56, 40, foto_familia, moldura="ocre0")
+        quadro(c, 440, 70, 30, 36, lambda cc, a, b, ww, hh: (cc.rect(a, b, ww, hh, "azul3"), cc.ell(a + 6, b + 6, ww - 12, hh - 8, "rosa1")))
+        for k, col in enumerate(("tijolo0", "tijolo1", "ocre1", "tijolo1")):
+            c.ell(150 + k * 14, 314 + k * 4, 440 - k * 28, 40 - k * 8, col)
+    else:
+        # cozinha: passagem com azulejo amarelo e luz
+        x, y, w, h = 150, 92, 96, 186
+        c.rect(x - 8, y - 8, w + 16, h + 8, "mad4"); c.frame(x - 8, y - 8, w + 16, h + 8, "mad1")
+        c.rect(x, y, w, h, "ocre2")
+        for yy in range(y, y + h - 40, 10):
+            for xx in range(x, x + w, 10):
+                c.frame(xx, yy, 11, 11, "creme")
+        c.rect(x, y + h - 40, w, 40, "creme0")
+        for xx in range(x, x + w, 12):
+            for yy in range(y + h - 40, y + h, 12):
+                if ((xx - x) // 12 + (yy - y) // 12) % 2: c.rect(xx, yy, 12, 12, "cinza2")
+        janela(c, 312, 66, 150, 126, vista_quintal, cortina="tijolo2", cortina_s="tijolo1")
+        sol_no_chao(c, 300, 470, incl=-50, cor="mad3")
+        porta(c, 526, 92, 90, 186, vidro=True)
+    cantos(c)
+    return c
+
+def ceu(c, y1):
+    c.rect(0, 0, W, y1, "azul2")
+    c.vgrad(0, 0, W, y1, "azul3", 0.0, 1.0)
+    c.vgrad(0, y1 - 40, W, 40, "azul4", 0.0, 0.6)
+
+def mata(c, base, alt, cor, cor2, seed):
+    r = random.Random(seed)
+    for xx in range(W):
+        t = base - alt - int(10 * math.sin(xx / 17.0 + seed) + 7 * math.sin(xx / 6.3) + r.randrange(3))
+        c.vl(xx, t, base - t, cor)
+        if r.random() < 0.08: c.vl(xx, t, 3, cor2)
+
+def quintal_1994(i):
+    c = Cv(seed=30 + i)
+    ceu(c, 200)
+    for cx, cy, s in ((80, 30, 1), (300, 50, 0.8), (520, 24, 1.1)):
+        for dx, dy, rw in ((0, 6, 60), (16, 0, 36), (38, 3, 40), (10, 10, 50)):
+            c.ell(int(cx + dx * s), cy + dy, int(rw * s), 14, "azul4")
+        c.hl(cx + 6, cy + 19, int(80 * s), "azul3")
+    mata(c, 216, 34, "verde1", "verde2", 3 + i)
+    mata(c, 222, 14, "verde0", "verde1", 9 + i)
+    # grama
+    c.rect(0, 220, W, H - 220, "verde3")
+    c.vgrad(0, 220, W, 30, "verde2", 0.7, 0.1)
+    r = random.Random(40 + i)
+    for _ in range(2600):
+        x, y = r.randrange(W), r.randrange(226, H)
+        c.vl(x, y - 2, 3, r.choice(["verde2", "verde4", "verde2"]))
+    for _ in range(40):
+        x, y = r.randrange(W), r.randrange(240, H)
+        c.px(x, y, r.choice(["branco", "ocre2", "rosa1"]))
+    if i == 0:
+        # fundos da casa: parede de tábuas, telhado e a porta da sala
+        c.rect(0, 40, 400, 210, "creme")
+        for y in range(48, 250, 9):
+            c.hl(0, y, 400, "creme0"); c.hl(0, y + 1, 400, "creme2")
+        c.poly([(-10, 50), (410, 50), (380, 20), (0, 20)], "tijolo1")
+        for x in range(0, 410, 8): c.vl(x, 22, 28, "tijolo0")
+        c.hl(0, 50, 410, "tijolo0")
+        c.rect(400, 40, 6, 210, "creme0")
+        porta(c, 180, 112, 88, 138, vidro=True)
+        c.rect(160, 250, 128, 10, "cinza1"); c.hl(160, 250, 128, "cinza2")  # degrau
+        janela(c, 40, 92, 84, 76, lambda cc, a, b, ww, hh: (cc.rect(a, b, ww, hh, "ocre2"), cc.dither(a, b, ww, hh, "ocre1", .4)), cortina="tijolo2", cortina_s="tijolo1")
+        c.rect(0, 250, 406, 6, "sombra3"); c.dither(0, 256, 406, 6, "verde1", .5)
+        # varal
+        for px_ in (440, 620):
+            c.rect(px_, 120, 4, 130, "cinza1"); c.vl(px_, 120, 130, "cinza2")
+        c.line(444, 126, 620, 126, "cinza2")
+    else:
+        # cerca de madeira na frente da mata, com a trilha
+        for x in range(0, W, 14):
+            if 360 <= x <= 420: continue
+            c.rect(x, 186, 10, 46, "creme"); c.vl(x, 186, 46, "creme2"); c.vl(x + 9, 186, 46, "creme0")
+            c.poly([(x, 186), (x + 5, 180), (x + 10, 186)], "creme")
+        c.rect(0, 198, 360, 5, "creme0"); c.rect(420, 198, W - 420, 5, "creme0")
+        c.rect(0, 216, 360, 5, "creme0"); c.rect(420, 216, W - 420, 5, "creme0")
+        # trilha de terra até a mata
+        c.poly([(372, 222), (408, 222), (470, H), (300, H)], "mad4")
+        c.poly([(380, 222), (400, 222), (420, H), (350, H)], "mad5")
+        # pegadas pequenas indo para a mata (Oliver foi para lá)
+        for k_, (fx, fy) in enumerate(((392, 232), (386, 246), (396, 262), (384, 280), (398, 300), (382, 322), (400, 344))):
+            sz = 2 + k_ // 2
+            c.ell(fx, fy, sz + 1, sz + 2, "mad2")
+    return c
+
+# ── Móveis e objetos (sprites com fundo transparente) ─────────────────────────
+
+def sombra_chao(c, x, y, w, h, dens=0.55):
+    for i in range(h):
+        t = 1 - abs((i - h / 2) / (h / 2))
+        ww = int(w * (0.7 + 0.3 * t))
+        c.dither(x + (w - ww) // 2, y + i, ww, 1, "sombra2", dens * t)
+
+def tabua(c, x, y, w, h, ramp=("mad0", "mad1", "mad2", "mad3", "mad4"), veio=True):
+    c.rect(x, y, w, h, ramp[0])
+    c.rect(x + 1, y + 1, w - 2, h - 2, ramp[2])
+    c.hl(x + 1, y + 1, w - 2, ramp[4]); c.vl(x + 1, y + 1, h - 2, ramp[3])
+    c.hl(x + 1, y + h - 2, w - 2, ramp[1]); c.vl(x + w - 2, y + 1, h - 2, ramp[1])
+    if veio:
+        for _ in range(max(1, w * h // 260)):
+            gx = x + 3 + c.r.randrange(max(1, w - 8)); gy = y + 3 + c.r.randrange(max(1, h - 6))
+            if w > h: c.hl(gx, gy, c.r.randrange(4, 14), ramp[1])
+            else: c.vl(gx, gy, c.r.randrange(4, 14), ramp[1])
+
+def colcha(c, x, y, w, h, cores, q=14):
+    """Colcha de retalhos."""
+    k = 0
+    for yy in range(y, y + h, q):
+        for xx in range(x, x + w, q):
+            cc = cores[(k * 7 + (yy // q)) % len(cores)]; k += 1
+            ww, hh = min(q, x + w - xx), min(q, y + h - yy)
+            c.rect(xx, yy, ww, hh, cc[0]); c.hl(xx, yy, ww, cc[1]); c.vl(xx, yy, hh, cc[1])
+            if (k % 3) == 0: c.px(xx + q // 2, yy + q // 2, cc[1]); c.px(xx + q // 2 + 1, yy + q // 2 + 1, cc[1])
+    c.dither(x, y + h - 4, w, 4, "sombra3", 0.3)
+
+COLCHA = [("tijolo1", "tijolo2"), ("azul1", "azul2"), ("ocre1", "ocre2"), ("salvia0", "salvia1"), ("creme0", "creme"), ("rosa0", "rosa1")]
+
+def beliche():
+    W_, H_ = 200, 236
+    c = Cv(W_, H_, seed=50)
+    sombra_chao(c, 4, H_ - 12, W_ - 8, 12)
+    # postes
+    for px_ in (6, W_ - 20):
+        tabua(c, px_, 4, 14, H_ - 10, veio=False)
+        c.rect(px_ - 1, 0, 16, 8, "mad3"); c.hl(px_, 0, 14, "mad5"); c.frame(px_ - 1, 0, 16, 8, "mad0")
+    # escada
+    for py in range(30, 200, 22):
+        tabua(c, W_ - 44, py, 26, 6, veio=False)
+    c.rect(W_ - 46, 24, 4, 190, "mad1"); c.vl(W_ - 46, 24, 190, "mad3")
+    # cama de cima
+    tabua(c, 18, 70, W_ - 38, 16)
+    c.rect(20, 46, W_ - 42, 26, "branco")
+    colcha(c, 46, 44, W_ - 72, 28, COLCHA)
+    c.ell(22, 38, 34, 18, "branco"); c.ell(24, 40, 30, 12, "creme2"); c.hl(28, 50, 22, "creme0")
+    # ursinho em cima
+    c.ell(120, 26, 20, 20, "mad3"); c.ell(118, 22, 8, 8, "mad3"); c.ell(134, 22, 8, 8, "mad3")
+    c.ell(124, 34, 12, 8, "mad5"); c.px(125, 31, "sombra"); c.px(132, 31, "sombra"); c.px(128, 35, "sombra")
+    c.ell(118, 42, 24, 18, "mad3"); c.ell(124, 46, 12, 10, "mad4")
+    c.rect(18, 32, W_ - 38, 4, "mad2"); c.hl(18, 32, W_ - 38, "mad4")  # grade
+    for gx in range(30, W_ - 30, 26): c.rect(gx, 32, 3, 14, "mad2")
+    # cama de baixo
+    tabua(c, 18, 190, W_ - 38, 20)
+    c.rect(20, 164, W_ - 42, 28, "branco")
+    colcha(c, 50, 160, W_ - 76, 32, list(reversed(COLCHA)))
+    c.ell(22, 156, 36, 18, "branco"); c.ell(24, 158, 32, 12, "creme2")
+    # sombra da cama de cima sobre a de baixo
+    c.dither(20, 88, W_ - 42, 70, "sombra3", 0.55); c.dither(20, 88, W_ - 42, 30, "sombra2", 0.35)
+    c.rect(20, 88, W_ - 42, 70, "sombra3", 0)
+    # fronha de baixo com nome
+    c.rect(26, 212, W_ - 52, 18, "sombra3"); c.dither(26, 212, W_ - 52, 18, "sombra2", .5)
+    return c
+
+def bau():
+    W_, H_ = 112, 84
+    c = Cv(W_, H_, seed=51)
+    sombra_chao(c, 0, H_ - 10, W_, 10)
+    tabua(c, 4, 28, W_ - 8, H_ - 36, ramp=("tijolo0", "tijolo0", "tijolo1", "tijolo2", "tijolo3"))
+    for x in range(14, W_ - 10, 20): c.vl(x, 30, H_ - 40, "tijolo0")
+    # tampa
+    c.rect(2, 14, W_ - 4, 16, "tijolo0"); c.rect(3, 15, W_ - 6, 14, "tijolo1"); c.hl(3, 15, W_ - 6, "tijolo3"); c.hl(3, 16, W_ - 6, "tijolo2")
+    # letras coladas
+    for i, (col, ch) in enumerate((("ocre2", 0), ("azul2", 1), ("verde3", 2), ("creme2", 3))):
+        x = 22 + i * 18
+        c.rect(x, 42, 12, 14, col); c.frame(x, 42, 12, 14, "sombra3")
+    # brinquedos saindo
+    c.rect(70, 4, 6, 14, "ocre1"); c.ell(66, 0, 14, 8, "tijolo2")  # cata-vento
+    c.ell(18, 6, 16, 12, "azul1"); c.px(24, 9, "branco")  # bola
+    c.rect(40, 8, 20, 8, "verde2"); c.ell(42, 14, 5, 5, "sombra2"); c.ell(53, 14, 5, 5, "sombra2")  # carrinho
+    # fechos
+    c.rect(52, 26, 8, 8, "ocre0"); c.rect(53, 27, 6, 6, "ocre2")
+    return c
+
+def bau_aberto():
+    c = bau()
+    c.rect(2, 0, 108, 30, "sombra", 0)
+    c.img.paste((0, 0, 0, 0), (0, 0, 112, 30))
+    c.px_ = c.img.load()
+    c.rect(6, 24, 100, 8, "sombra2")
+    c.poly([(2, 24), (110, 24), (106, 4), (6, 4)], "tijolo1"); c.hl(6, 4, 100, "tijolo3"); c.hl(2, 24, 108, "tijolo0")
+    c.dither(6, 6, 100, 18, "tijolo2", .35)
+    return c
+
+def guarda_roupa():
+    W_, H_ = 156, 240
+    c = Cv(W_, H_, seed=52)
+    sombra_chao(c, 0, H_ - 10, W_, 10)
+    tabua(c, 2, 10, W_ - 4, H_ - 20)
+    c.rect(0, 2, W_, 12, "mad1"); c.hl(0, 2, W_, "mad4"); c.hl(0, 13, W_, "mad0")
+    # porta esquerda madeira, direita com espelho
+    tabua(c, 8, 18, 68, 190); tabua(c, 80, 18, 68, 190)
+    for yy in (26, 120):
+        c.frame(16, yy, 52, 82, "mad1"); c.hl(17, yy + 1, 50, "mad4")
+    # espelho
+    c.rect(88, 26, 52, 174, "azul2"); c.vgrad(88, 26, 52, 174, "azul0", 0.0, 0.6)
+    c.line(96, 190, 132, 40, "azul4", 3); c.line(110, 196, 138, 120, "azul3", 2)
+    c.frame(88, 26, 52, 174, "mad0"); c.frame(87, 25, 54, 176, "ocre0")
+    # puxadores
+    c.rect(70, 110, 3, 14, "ocre1"); c.rect(83, 110, 3, 14, "ocre1")
+    # gaveta e pés
+    tabua(c, 8, 210, W_ - 16, 18); c.rect(W_ // 2 - 10, 217, 20, 3, "ocre1")
+    c.rect(6, H_ - 12, 10, 10, "mad0"); c.rect(W_ - 16, H_ - 12, 10, 10, "mad0")
+    # adesivos de criança
+    c.ell(24, 150, 8, 8, "ocre2"); c.px(28, 154, "tijolo1")
+    c.poly([(40, 170), (44, 162), (48, 170)], "verde3")
+    return c
+
+def espelho_reflexo():
+    """O espelho mostra, por um instante, um homem adulto no lugar do menino."""
+    c = guarda_roupa()
+    c.rect(88, 26, 52, 174, "azul0"); c.dither(88, 26, 52, 174, "sombra2", .4)
+    c.ell(102, 60, 24, 30, "sombra3"); c.rect(96, 90, 36, 110, "sombra3")
+    c.px(108, 72, "creme0"); c.px(118, 72, "creme0")
+    c.frame(88, 26, 52, 174, "mad0"); c.frame(87, 25, 54, 176, "ocre0")
+    return c
+
+MESES = ("JANEIRO", "FEVEREIRO", "MARÇO")
+
+def calendario(w=52, h=68, grande=False):
+    c = Cv(w, h, seed=53)
+    c.rect(w // 2 - 1, 0, 2, 4, "sombra3")
+    c.rect(0, 4, w, h - 4, "branco"); c.frame(0, 4, w, h - 4, "creme0")
+    c.rect(1, 5, w - 2, 20 if not grande else 70, "verde2")
+    # foto do topo: pipa no céu
+    c.rect(3, 7, w - 6, 16, "azul3"); c.poly([(w // 2, 9), (w // 2 + 6, 15), (w // 2, 21), (w // 2 - 6, 15)], "tijolo2")
+    c.line(w // 2, 21, w // 2 - 8, 23, "sombra3")
+    c.rect(3, 26, w - 6, 5, "tijolo1")
+    # grade de dias (março de 1994 começa na terça)
+    cw, ch = (w - 6) // 7, 5
+    d = 1
+    for row in range(5):
+        for col_ in range(7):
+            if row == 0 and col_ < 2: continue
+            if d > 31: break
+            x, y = 3 + col_ * cw, 34 + row * (ch + 1)
+            c.rect(x + 1, y + 1, cw - 2, ch - 2, "cinza2" if col_ else "rosa1")
+            if d == 14:
+                c.frame(x - 1, y - 1, cw + 2, ch + 2, "tijolo1"); c.frame(x - 2, y - 2, cw + 4, ch + 4, "tijolo1")
+            d += 1
+    return c
+
+def lanterna_icone(acesa=False):
+    c = Cv(16, 16, seed=54)
+    c.rect(2, 6, 9, 5, "cinza0"); c.rect(2, 6, 9, 1, "cinza2"); c.rect(3, 7, 7, 2, "cinza1")
+    c.rect(11, 4, 3, 9, "cinza1"); c.vl(13, 4, 9, "cinza2")
+    c.rect(5, 6, 2, 2, "tijolo1")
+    if acesa:
+        c.rect(14, 6, 2, 5, "ocre2"); c.px(15, 4, "ocre2"); c.px(15, 12, "ocre2")
+    return c
+
+def pilhas_icone():
+    c = Cv(16, 16, seed=55)
+    for x in (3, 9):
+        c.rect(x, 4, 5, 10, "sombra2"); c.rect(x, 4, 5, 4, "ocre1"); c.rect(x + 1, 3, 3, 1, "cinza2")
+        c.vl(x + 1, 5, 8, "cinza1")
+    return c
+
+def carrinho_icone():
+    c = Cv(16, 16, seed=56)
+    c.rect(2, 7, 12, 4, "tijolo1"); c.rect(5, 4, 6, 4, "tijolo2"); c.rect(6, 5, 4, 2, "azul3")
+    c.ell(3, 10, 4, 4, "sombra"); c.ell(10, 10, 4, 4, "sombra")
+    return c
+
+def sofa():
+    W_, H_ = 240, 112
+    c = Cv(W_, H_, seed=60)
+    sombra_chao(c, 0, H_ - 10, W_, 10)
+    base = ("salvia0", "salvia1", "salvia2")
+    c.rect(10, 8, W_ - 20, 56, "verde1"); c.rect(12, 10, W_ - 24, 52, base[1])
+    for i in range(3):
+        x = 22 + i * 66
+        c.rect(x, 14, 62, 46, base[1]); c.frame(x, 14, 62, 46, base[0]); c.hl(x + 1, 15, 60, base[2])
+        c.dither(x + 1, 40, 60, 19, base[0], .3)
+        c.px(x + 31, 36, base[0])
+    # assentos
+    for i in range(3):
+        x = 22 + i * 66
+        c.rect(x, 60, 62, 20, base[1]); c.hl(x, 60, 62, base[2]); c.hl(x, 61, 62, base[2]); c.frame(x, 60, 62, 20, base[0])
+    # braços
+    for x in (0, W_ - 26):
+        c.rect(x, 30, 26, 62, base[0]); c.rect(x + 2, 32, 22, 58, base[1]); c.ell(x, 24, 26, 18, base[1]); c.hl(x + 4, 26, 18, base[2])
+    c.rect(8, 80, W_ - 16, 16, base[0]); c.hl(8, 80, W_ - 16, "verde1")
+    # pés de madeira
+    for x in (14, W_ - 22): c.rect(x, 96, 8, 10, "mad1")
+    # crochê no encosto
+    c.rect(96, 6, 48, 14, "branco")
+    for x in range(96, 144, 4): c.px(x + 1, 20, "branco"); c.px(x + 2, 21, "creme")
+    c.dither(96, 6, 48, 14, "creme", .3)
+    return c
+
+def tv():
+    W_, H_ = 132, 160
+    c = Cv(W_, H_, seed=61)
+    sombra_chao(c, 0, H_ - 8, W_, 8)
+    # rack
+    tabua(c, 4, 92, W_ - 8, 58)
+    c.rect(12, 104, W_ - 24, 38, "sombra3"); c.frame(12, 104, W_ - 24, 38, "mad1")
+    # vídeo-cassete
+    c.rect(18, 112, 70, 14, "sombra2"); c.hl(18, 112, 70, "cinza0"); c.rect(24, 116, 32, 4, "sombra"); c.px(80, 118, "verde4")
+    for i in range(4): c.rect(92 + i * 0, 110 + i * 7, 20, 6, ("tijolo1", "azul1", "ocre1", "creme0")[i])  # fitas
+    # TV de tubo
+    c.rect(10, 6, W_ - 20, 86, "cinza0"); c.rect(12, 8, W_ - 24, 82, "cinza1")
+    c.hl(12, 8, W_ - 24, "cinza2"); c.rect(18, 14, 76, 64, "sombra2")
+    c.rect(22, 18, 68, 56, "azul0")
+    c.dither(22, 18, 68, 56, "azul1", .3); c.dither(22, 18, 30, 20, "azul2", .4)
+    c.frame(18, 14, 76, 64, "sombra")
+    c.rect(98, 18, 16, 60, "cinza0")
+    for i in range(3): c.ell(101, 22 + i * 14, 10, 10, "sombra3")
+    for i in range(5): c.hl(100, 68 + i * 2, 12, "sombra3")
+    # antena
+    c.line(56, 6, 40, -10, "cinza2"); c.line(62, 6, 84, -12, "cinza2")
+    c.ell(54, 2, 12, 6, "sombra3")
+    return c
+
+def tv_estatica(f):
+    c = tv()
+    r = random.Random(f)
+    for y in range(18, 74):
+        for x in range(22, 90):
+            v = r.random()
+            c.px(x, y, "branco" if v > .72 else "cinza1" if v > .45 else "sombra3")
+    return c
+
+def relogio_sala():
+    W_, H_ = 76, 248
+    c = Cv(W_, H_, seed=62)
+    sombra_chao(c, 0, H_ - 8, W_, 8)
+    tabua(c, 8, 60, W_ - 16, 140, ramp=("mad0", "mad0", "mad1", "mad2", "mad3"))
+    c.rect(12, 74, W_ - 24, 118, "sombra2")
+    c.rect(14, 76, W_ - 28, 114, "sombra3")
+    c.rect(36, 76, 2, 88, "ocre0"); c.ell(29, 160, 16, 16, "ocre1"); c.ell(32, 163, 10, 10, "ocre2")  # pêndulo
+    c.line(16, 186, 58, 80, "azul3")
+    tabua(c, 2, 198, W_ - 4, 42, ramp=("mad0", "mad0", "mad1", "mad2", "mad3"))
+    # capelo
+    tabua(c, 4, 4, W_ - 8, 58, ramp=("mad0", "mad0", "mad1", "mad2", "mad3"))
+    c.poly([(0, 6), (W_ // 2, -4), (W_, 6)], "mad1")
+    c.ell(14, 12, W_ - 28, W_ - 28, "ocre0"); c.ell(16, 14, W_ - 32, W_ - 32, "creme2")
+    cx, cy = W_ // 2, 12 + (W_ - 28) // 2
+    for a in range(12):
+        ang = a / 12 * math.tau
+        c.px(cx + int(math.cos(ang) * 20), cy + int(math.sin(ang) * 20), "sombra2")
+    c.line(cx, cy, cx + 8, cy - 10, "sombra"); c.line(cx, cy, cx - 2, cy + 14, "sombra")
+    return c
+
+def arvore():
+    W_, H_ = 240, 330
+    c = Cv(W_, H_, seed=70)
+    sombra_chao(c, 20, H_ - 18, W_ - 40, 18, .5)
+    # tronco
+    c.poly([(100, H_ - 8), (140, H_ - 8), (132, 150), (128, 110), (112, 110), (108, 150)], "mad1")
+    c.poly([(120, H_ - 8), (140, H_ - 8), (132, 150), (126, 110)], "mad0")
+    for y in range(120, H_ - 10, 9): c.hl(108 + (y % 5), y, 10, "mad2")
+    c.line(124, 150, 186, 108, "mad1", 8); c.line(116, 160, 56, 118, "mad1", 7)
+    # copa em camadas
+    r = random.Random(71)
+    for ramp, n, rad in ((("verde0", "verde1"), 26, 46), (("verde1", "verde2"), 30, 36), (("verde2", "verde3"), 26, 26), (("verde3", "verde4"), 18, 14)):
+        for _ in range(n):
+            x = r.randrange(20, W_ - 20); y = r.randrange(18, 150)
+            if ((x - 120) / 110) ** 2 + ((y - 85) / 80) ** 2 > 1: continue
+            rr = r.randrange(rad // 2, rad)
+            c.ell(x - rr // 2, y - rr // 2, rr, int(rr * .8), ramp[0])
+            c.ell(x - rr // 2 + 2, y - rr // 2, rr - 4, int(rr * .5), ramp[1])
+    # balanço
+    c.vl(170, 112, 150, "creme0"); c.vl(200, 108, 154, "creme0")
+    tabua(c, 162, 260, 46, 8, veio=False)
+    return c
+
+def cabana():
+    W_, H_ = 232, 208
+    c = Cv(W_, H_, seed=72)
+    sombra_chao(c, 0, H_ - 14, W_, 14, .6)
+    # parede de tábuas velhas
+    x0, y0, w, h = 20, 70, W_ - 40, H_ - 82
+    for x in range(x0, x0 + w, 12):
+        ramp = ("mad0", "mad0", "mad1", "mad2", "mad2") if (x // 12) % 3 else ("mad0", "mad0", "mad1", "mad1", "mad2")
+        tabua(c, x, y0 + c.r.randrange(4), 12, h - c.r.randrange(3), ramp=ramp)
+    c.dither(x0, y0 + h - 30, w, 30, "verde1", .25)
+    # telhado torto
+    c.poly([(4, 78), (W_ // 2 + 6, 10), (W_ - 2, 82), (W_ - 10, 90), (W_ // 2 + 4, 24), (12, 88)], "sombra3")
+    c.poly([(8, 76), (W_ // 2 + 6, 14), (W_ - 6, 80), (W_ // 2 + 4, 28), (14, 82)], "tijolo0")
+    for i in range(10):
+        c.line(W_ // 2 + 6 - i * 10, 16 + i * 6, W_ // 2 + 6 - i * 10 + 6, 26 + i * 6, "sombra3")
+    c.dither(30, 30, 170, 50, "verde1", .15, skip="vazio")
+    # porta escura
+    c.rect(94, 104, 46, 92, "sombra"); c.vgrad(94, 104, 46, 92, "sombra2", .2, 0)
+    c.frame(92, 102, 50, 94, "mad0")
+    # janela tapada
+    c.rect(40, 110, 30, 26, "sombra2"); c.line(40, 110, 70, 136, "mad1", 3); c.line(70, 110, 40, 136, "mad1", 3)
+    # mato na base
+    for x in range(10, W_ - 10, 3):
+        hh = c.r.randrange(4, 16); c.vl(x, H_ - 12 - hh, hh, c.r.choice(["verde1", "verde2", "verde3"]))
+    return c
+
+def cabana_aberta():
+    c = cabana()
+    c.rect(94, 104, 46, 92, "sombra")
+    c.poly([(94, 104), (78, 98), (78, 202), (94, 196)], "mad1"); c.vl(78, 98, 104, "mad2")
+    return c
+
+def velho():
+    W_, H_ = 60, 136
+    c = Cv(W_, H_, seed=73)
+    # silhueta curvada de casaco escuro, meio escondida
+    c.poly([(16, 40), (36, 34), (46, 44), (50, 120), (8, 120), (12, 60)], "sombra2")
+    c.poly([(30, 38), (36, 34), (46, 44), (50, 120), (36, 120)], "sombra")
+    c.ell(18, 14, 22, 26, "cinza0")
+    c.ell(20, 16, 16, 20, "cinza1")
+    c.dither(18, 14, 22, 26, "sombra3", .5)
+    c.px(24, 24, "sombra"); c.px(25, 24, "sombra"); c.px(31, 23, "sombra")
+    c.line(22, 31, 32, 33, "sombra2")
+    c.rect(18, 8, 22, 6, "cinza2"); c.dither(16, 8, 26, 10, "cinza1", .6)
+    # braço esticado
+    c.line(40, 52, 58, 70, "sombra2", 4); c.ell(54, 66, 6, 6, "cinza1")
+    c.rect(14, 120, 10, 14, "sombra"); c.rect(34, 120, 10, 14, "sombra")
+    return c
+
+def varal_roupas():
+    W_, H_ = 180, 60
+    c = Cv(W_, H_, seed=74)
+    pecas = [("tijolo2", 30, 34), ("azul2", 26, 40), ("ocre2", 34, 26), ("branco", 30, 44)]
+    x = 6
+    for i, (col, w, h) in enumerate(pecas):
+        c.rect(x, 4, w, h, col); c.hl(x, 4, w, "branco" if col != "branco" else "creme0"); c.dither(x, 4 + h // 2, w, h // 2, "sombra3", .15)
+        c.rect(x + 4, 2, 3, 5, "mad4"); c.rect(x + w - 7, 2, 3, 5, "mad4")
+        if i == 1:  # camiseta do Oliver com o número 7
+            c.rect(x + 9, 14, 8, 3, "branco"); c.rect(x + 14, 14, 3, 14, "branco")
+        x += w + 12
+    return c
+
+MOVEIS = {
+    "quarto_menino.beliche": beliche, "quarto_menino.bau": bau, "quarto_menino.bau.aberto": bau_aberto,
+    "quarto_menino.guarda_roupa": guarda_roupa, "quarto_menino.guarda_roupa.reflexo": espelho_reflexo, "quarto_menino.calendario": calendario,
+    "sala_1994.sofa": sofa, "sala_1994.tv": tv, "sala_1994.tv.chiando": lambda: tv_estatica(1), "sala_1994.relogio": relogio_sala,
+    "quintal_1994.arvore": arvore, "quintal_1994.cabana": cabana, "quintal_1994.cabana.aberta": cabana_aberta,
+    "quintal_1994.velho": velho, "quintal_1994.varal": varal_roupas,
+    "item.lanterna": lanterna_icone, "item.lanterna_acesa": lambda: lanterna_icone(True),
+    "item.pilhas": pilhas_icone, "item.carrinho_oliver": carrinho_icone,
+}
+
+PAREDES = {"quarto_menino": quarto_menino, "sala_1994": sala_1994, "quintal_1994": quintal_1994}
+
+if __name__ == "__main__":
+    for room, fn in PAREDES.items():
+        for i in range(2):
+            fn(i).save(f"{room}.parede.{i + 1}")
+    for nome, fn in MOVEIS.items():
+        fn().save(nome)
+    print("ok")
+
+
+# ── Close-ups (640x360, em camadas para animar no jogo) ──────────────────────
+
+def cu_ceu():
+    """Faixa de céu de 1280px que se repete: o jogo a desliza devagar atrás da janela."""
+    c = Cv(1280, 220, seed=80)
+    c.rect(0, 0, 1280, 220, "azul1")
+    c.vgrad(0, 0, 1280, 150, "azul2", 0.2, 1.0)
+    c.vgrad(0, 120, 1280, 100, "azul3", 0.0, 1.0)
+    r = random.Random(81)
+    for cx in range(40, 1280, 230):
+        cy = r.randrange(20, 90); s = r.uniform(.8, 1.4)
+        for _ in range(9):
+            dx, dy = r.randrange(-60, 60), r.randrange(-8, 10)
+            rw, rh = int(r.randrange(40, 80) * s), int(r.randrange(14, 24) * s)
+            c.ell(cx + dx - rw // 2, cy + dy, rw, rh, "azul3")
+        for _ in range(7):
+            dx, dy = r.randrange(-50, 50), r.randrange(-10, 4)
+            rw, rh = int(r.randrange(30, 60) * s), int(r.randrange(10, 18) * s)
+            c.ell(cx + dx - rw // 2, cy + dy, rw, rh, "azul4")
+        c.hl(cx - int(70 * s), cy + int(22 * s), int(140 * s), "azul3")
+    return c
+
+def cu_quintal():
+    """O quintal visto da janela do quarto: céu transparente (o céu animado fica atrás)."""
+    c = Cv(seed=82)
+    hor = 196
+    # mata ao fundo
+    r = random.Random(83)
+    for xx in range(W):
+        t = hor - 30 - int(16 * math.sin(xx / 23.0) + 9 * math.sin(xx / 7.1) + r.randrange(4))
+        c.vl(xx, t, hor - t + 4, "verde1")
+        if r.random() < .1: c.vl(xx, t, 4, "verde2")
+    for xx in range(W):
+        t = hor - 8 - int(6 * math.sin(xx / 11.0 + 2) + r.randrange(3))
+        c.vl(xx, t, hor - t + 4, "verde0")
+    # trilha que some na mata (a caverna fica para lá)
+    c.rect(0, hor, W, H - hor, "verde3")
+    c.vgrad(0, hor, W, 40, "verde2", 0.8, 0.0)
+    c.poly([(120, hor), (138, hor), (190, H), (60, H)], "mad4")
+    c.poly([(126, hor), (134, hor), (150, H), (100, H)], "mad5")
+    c.rect(116, hor - 14, 26, 16, "sombra2"); c.dither(112, hor - 20, 34, 10, "verde0", .6)
+    for _ in range(3000):
+        x, y = r.randrange(W), r.randrange(hor + 6, H)
+        c.vl(x, y - 2, 3, r.choice(["verde2", "verde4", "verde2"]))
+    # cerca
+    for x in range(0, W, 16):
+        if 100 <= x <= 156: continue
+        c.rect(x, hor - 10, 11, 40, "creme"); c.vl(x, hor - 10, 40, "creme2"); c.vl(x + 10, hor - 10, 40, "creme0")
+        c.poly([(x, hor - 10), (x + 5, hor - 16), (x + 11, hor - 10)], "creme")
+    for yy in (hor + 2, hor + 18):
+        c.rect(0, yy, 100, 4, "creme0"); c.rect(158, yy, W - 158, 4, "creme0")
+    # cabana (a porta é uma camada animada por cima)
+    cab = cabana()
+    c.img.alpha_composite(cab.img, (CAB_X, CAB_Y))
+    c.px_ = c.img.load()
+    # árvore com balanço, cortada pela borda esquerda da janela
+    c.img.alpha_composite(arvore().img, (-30, 40))
+    c.px_ = c.img.load()
+    return c
+
+# posição da cabana no close-up da janela; a porta (46x92) fica em +94,+104
+CAB_X, CAB_Y = 300, 40
+
+def cu_porta(aberta):
+    c = Cv(46, 92, seed=84)
+    if aberta:
+        c.rect(0, 0, 46, 92, "sombra")
+    else:
+        for x in range(0, 46, 12):
+            tabua(c, x, 0, min(12, 46 - x), 92, ramp=("mad0", "mad0", "mad1", "mad2", "mad2"))
+        c.rect(4, 44, 4, 4, "ocre0")
+    return c
+
+def cu_moldura():
+    """Janela do quarto em close: moldura, cortinas e o parapeito com brinquedos."""
+    c = Cv(seed=85)
+    # parede ao redor
+    papel_listras(c, 0, H, "azul3", "azul4", "branco")
+    gx, gy, gw, gh = 96, 30, 448, 270
+    c.img.paste((0, 0, 0, 0), (gx, gy, gx + gw, gy + gh))
+    c.px_ = c.img.load()
+    # reflexo no vidro
+    for i in range(3):
+        c.line(gx + 40 + i * 14, gy + gh - 10, gx + 120 + i * 14, gy + 20, "branco") if i != 1 else None
+    c.rect(gx - 14, gy - 14, gw + 28, 14, "branco"); c.rect(gx - 14, gy + gh, gw + 28, 14, "creme")
+    c.rect(gx - 14, gy - 14, 14, gh + 28, "branco"); c.rect(gx + gw, gy - 14, 14, gh + 28, "creme")
+    c.rect(gx + gw // 2 - 6, gy, 12, gh, "creme2"); c.vl(gx + gw // 2 + 5, gy, gh, "creme0")
+    c.rect(gx, gy + gh // 2 - 6, gw, 12, "creme2"); c.hl(gx, gy + gh // 2 + 5, gw, "creme0")
+    # parapeito
+    c.rect(gx - 30, gy + gh + 14, gw + 60, 18, "creme2"); c.hl(gx - 30, gy + gh + 14, gw + 60, "branco"); c.hl(gx - 30, gy + gh + 31, gw + 60, "creme0")
+    c.rect(gx - 30, gy + gh + 32, gw + 60, H - gy - gh - 32, "creme"); c.dither(gx - 30, gy + gh + 32, gw + 60, 10, "creme0", .5)
+    # brinquedos no parapeito
+    c.rect(150, 308, 40, 14, "tijolo1"); c.rect(160, 300, 22, 10, "tijolo2"); c.ell(152, 318, 10, 10, "sombra"); c.ell(176, 318, 10, 10, "sombra")
+    c.rect(420, 296, 24, 26, "verde2"); c.rect(424, 290, 16, 8, "verde3"); c.px(428, 302, "sombra"); c.px(436, 302, "sombra")
+    # cortinas grandes
+    for lado in (0, 1):
+        cx = 0 if lado == 0 else W - 112
+        for x in range(112):
+            dobra = math.sin((x + lado * 7) / 7.0)
+            col = "ocre2" if dobra > .4 else "ocre1" if dobra > -.5 else "ocre0"
+            c.vl(cx + x, 0, H, col)
+        c.vgrad(cx, 0, 112, 60, "ocre0", .5, 0)
+        # amarração
+        c.rect(cx + 20, 210, 72, 10, "tijolo1"); c.hl(cx + 20, 210, 72, "tijolo2")
+    return c
+
+def cu_oliver(f):
+    """Oliver correndo, de costas, visto de longe (4 quadros)."""
+    c = Cv(28, 48, seed=86)
+    fase = [0, 1, 0, -1][f]
+    # pernas
+    c.rect(9 + fase * 3, 30, 4, 14 - abs(fase) * 2, "azul0"); c.rect(15 - fase * 3, 30, 4, 14 - abs(fase) * 2, "azul0")
+    c.rect(8 + fase * 3, 42 - abs(fase) * 2, 6, 4, "tijolo0"); c.rect(14 - fase * 3, 42 - abs(fase) * 2, 6, 4, "tijolo0")
+    # camiseta azul com o 7
+    c.rect(7, 16, 14, 16, "azul2"); c.hl(7, 16, 14, "azul3"); c.rect(11, 20, 5, 2, "branco"); c.rect(14, 20, 2, 8, "branco")
+    # braços balançando
+    c.rect(4, 17 - fase * 2, 3, 10, "mad5"); c.rect(21, 17 + fase * 2, 3, 10, "mad5")
+    # cabeça e boné vermelho virado
+    c.ell(8, 4, 12, 13, "mad4"); c.rect(8, 3, 12, 6, "tijolo1"); c.rect(9, 9, 10, 3, "mad1")
+    return c
+
+def cu_relogio():
+    c = Cv(seed=87)
+    papel_damasco(c, 0, H, "ocre1", "ocre0", "ocre2")
+    c.vgrad(0, 200, W, 160, "ocre0", 0.0, 0.6)
+    # caixa do relógio enorme
+    x0, w = 200, 240
+    c.rect(x0, 0, w, H, "mad0"); c.rect(x0 + 6, 0, w - 12, H, "mad1")
+    for y in range(0, H, 7): c.hl(x0 + 8 + (y * 13) % 40, y, 30, "mad0")
+    c.vl(x0 + 6, 0, H, "mad2"); c.vl(x0 + w - 7, 0, H, "mad0")
+    # mostrador
+    cx, cy, R = 320, 118, 92
+    c.ell(cx - R - 10, cy - R - 10, 2 * R + 20, 2 * R + 20, "ocre0"); c.ell(cx - R - 6, cy - R - 6, 2 * R + 12, 2 * R + 12, "ocre1")
+    c.ell(cx - R, cy - R, 2 * R, 2 * R, "creme2"); c.ell(cx - R + 10, cy - R + 10, 2 * R - 20, 2 * R - 20, "branco")
+    for a in range(60):
+        ang = a / 60 * math.tau - math.pi / 2
+        r0 = R - 8 if a % 5 == 0 else R - 5
+        for rr in range(r0, R - 2):
+            c.px(cx + int(math.cos(ang) * rr), cy + int(math.sin(ang) * rr), "sombra2" if a % 5 == 0 else "cinza1")
+    # algarismos romanos simplificados (traços)
+    for a in range(12):
+        ang = a / 12 * math.tau - math.pi / 2
+        tx, ty = cx + int(math.cos(ang) * (R - 22)), cy + int(math.sin(ang) * (R - 22))
+        n = [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11][a]
+        rom = {1: "I", 2: "II", 3: "III", 4: "IV", 5: "V", 6: "VI", 7: "VII", 8: "VIII", 9: "IX", 10: "X", 11: "XI", 12: "XII"}[n]
+        xx = tx - len(rom) * 2
+        for ch in rom:
+            if ch == "I": c.rect(xx, ty - 4, 2, 9, "sombra2"); xx += 4
+            elif ch == "V": c.line(xx, ty - 4, xx + 3, ty + 4, "sombra2"); c.line(xx + 3, ty + 4, xx + 6, ty - 4, "sombra2"); xx += 8
+            else: c.line(xx, ty - 4, xx + 6, ty + 4, "sombra2"); c.line(xx + 6, ty - 4, xx, ty + 4, "sombra2"); xx += 8
+    # vidro da portinhola do pêndulo
+    c.rect(250, 230, 140, H - 230, "sombra2"); c.frame(248, 228, 144, H - 228, "ocre0")
+    c.dither(250, 230, 140, H - 230, "sombra3", .4)
+    c.line(262, H - 4, 300, 236, "azul1"); c.line(270, H - 4, 306, 240, "azul0")
+    return c
+
+def cu_engrenagem(n=12, R=30):
+    c = Cv(2 * R + 8, 2 * R + 8, seed=88)
+    cx = cy = R + 4
+    for a in range(n):
+        ang = a / n * math.tau
+        for t in range(-2, 3):
+            aa = ang + t * 0.03
+            for rr in range(R - 4, R + 3):
+                c.px(cx + int(math.cos(aa) * rr), cy + int(math.sin(aa) * rr), "ocre0")
+    c.ell(cx - R + 2, cy - R + 2, 2 * R - 4, 2 * R - 4, "ocre1"); c.ell(cx - R + 8, cy - R + 8, 2 * R - 16, 2 * R - 16, "ocre0")
+    c.ell(cx - 5, cy - 5, 10, 10, "ocre2")
+    for a in range(4):
+        ang = a / 4 * math.tau
+        c.line(cx, cy, cx + int(math.cos(ang) * (R - 8)), cy + int(math.sin(ang) * (R - 8)), "ocre1", 3)
+    return c
+
+def cu_pendulo():
+    c = Cv(40, 160, seed=89)
+    c.rect(18, 0, 4, 126, "ocre0"); c.vl(19, 0, 126, "ocre2")
+    c.ell(2, 120, 36, 36, "ocre0"); c.ell(5, 123, 30, 30, "ocre1"); c.ell(10, 126, 12, 10, "ocre2"); c.px(14, 129, "branco")
+    return c
+
+def cu_calendario():
+    c = Cv(seed=90)
+    papel_listras(c, 0, H, "azul3", "azul4", "branco")
+    c.vgrad(0, 0, W, H, "azul1", 0.0, 0.3)
+    x0, y0, w, h = 170, 14, 300, 340
+    c.rect(x0 + 6, y0 + 8, w, h, "azul1")  # sombra
+    c.rect(x0, y0, w, h, "branco"); c.frame(x0, y0, w, h, "creme0")
+    c.rect(x0 + w // 2 - 3, y0 - 10, 6, 14, "sombra3"); c.ell(x0 + w // 2 - 5, y0 - 14, 10, 10, "cinza1")
+    # foto: pipa
+    c.rect(x0 + 10, y0 + 10, w - 20, 100, "azul3"); c.vgrad(x0 + 10, y0 + 10, w - 20, 100, "azul2", .6, 0)
+    c.rect(x0 + 10, y0 + 86, w - 20, 24, "verde3"); c.dither(x0 + 10, y0 + 86, w - 20, 6, "verde2", .6)
+    kx, ky = x0 + 190, y0 + 30
+    c.poly([(kx, ky), (kx + 22, ky + 24), (kx, ky + 54), (kx - 22, ky + 24)], "tijolo2")
+    c.poly([(kx, ky), (kx + 22, ky + 24), (kx, ky + 24)], "tijolo3"); c.poly([(kx, ky + 24), (kx - 22, ky + 24), (kx, ky + 54)], "tijolo1")
+    for i in range(30): c.px(kx - 2 - i * 3, ky + 54 + i * 1, "sombra3")
+    for i in range(4): c.rect(kx - 14 - i * 22, ky + 58 + i * 7, 6, 4, ("ocre2", "azul1", "ocre2", "azul1")[i])
+    c.rect(x0 + 10, y0 + 114, w - 20, 26, "tijolo1")
+    # grade de dias: o texto (números e o "MARÇO 1994") é escrito pelo jogo por cima
+    cw, ch = (w - 20) // 7, 32
+    for row in range(6):
+        for col_ in range(7):
+            x, y = x0 + 10 + col_ * cw, y0 + 150 + row * ch
+            c.frame(x, y, cw + 1, ch + 1, "creme0")
+            if col_ == 0: c.rect(x + 1, y + 1, cw - 1, ch - 1, "creme2")
+    return c
+
+def cu_cabana_dentro():
+    """Dentro da cabana, como a lanterna mostra (o escuro em volta é desenhado pelo jogo)."""
+    c = Cv(seed=91)
+    c.rect(0, 0, W, H, "mad0")
+    # parede de tábuas
+    for x in range(0, W, 22):
+        ramp = ("sombra2", "mad0", "mad1", "mad2", "mad3") if (x // 22) % 3 else ("sombra2", "mad0", "mad1", "mad1", "mad2")
+        tabua(c, x, 0, 22, 170, ramp=ramp)
+    c.vgrad(0, 0, W, 120, "sombra3", .6, 0)
+    # chão
+    y = 170; h = 8
+    while y < H:
+        c.rect(0, y, W, h, "mad1"); c.hl(0, y, W, "mad2"); c.hl(0, y + h - 1, W, "sombra3")
+        for x in range(c.r.randrange(40), W, c.r.randrange(80, 140)): c.vl(x, y, h, "sombra3")
+        y += h; h = min(16, h + 2)
+    c.vgrad(0, 170, W, 14, "sombra3", .6, 0)
+    # frestas de luz entre as tábuas
+    for x in (120, 330, 510):
+        c.vl(x, 10, 150, "ocre1"); c.vl(x, 40, 80, "ocre2")
+    # desenhos de criança na parede, a giz
+    for i, (dx, dy) in enumerate(((60, 70), (180, 50), (420, 64))):
+        c.ell(dx, dy, 16, 16, "creme0"); c.vl(dx + 8, dy + 16, 22, "creme0")
+        c.line(dx + 8, dy + 22, dx - 2, dy + 30, "creme0"); c.line(dx + 8, dy + 22, dx + 18, dy + 30, "creme0")
+        c.line(dx + 8, dy + 38, dx + 1, dy + 50, "creme0"); c.line(dx + 8, dy + 38, dx + 15, dy + 50, "creme0")
+    # muitas marquinhas de contagem, em grupos de cinco
+    for g in range(9):
+        gx = 220 + g * 22
+        for t in range(4): c.vl(gx + t * 4, 118, 16, "creme0")
+        c.line(gx - 2, 132, gx + 15, 120, "creme0")
+    # o carrinho do Oliver no chão
+    cx, cy = 300, 196
+    c.ell(cx - 4, cy + 18, 72, 10, "sombra2")
+    c.rect(cx, cy, 60, 18, "tijolo1"); c.rect(cx + 14, cy - 14, 30, 16, "tijolo2"); c.rect(cx + 18, cy - 10, 22, 8, "azul3")
+    c.ell(cx + 2, cy + 12, 14, 14, "sombra"); c.ell(cx + 42, cy + 12, 14, 14, "sombra"); c.px(cx + 8, cy + 18, "cinza1"); c.px(cx + 48, cy + 18, "cinza1")
+    c.hl(cx, cy, 60, "tijolo3"); c.hl(cx + 14, cy - 14, 30, "tijolo3")
+    # marcas de unha
+    for i in range(4):
+        c.line(470 + i * 6, 40, 480 + i * 6, 110, "sombra")
+    return c
+
+def cu_velho(f):
+    """O rosto do velho na luz da lanterna, que vem de baixo.
+    f=0 olhos abertos, f=1 piscando, f=2 boca aberta (o lapso)."""
+    fundo = Cv(seed=92)
+    fundo.rect(0, 0, W, H, "sombra")
+    cx, cy = 330, 176
+    r = random.Random(94)
+    # gola do casaco
+    fundo.poly([(cx - 150, H), (cx - 70, 250), (cx + 70, 250), (cx + 160, H)], "sombra2")
+    fundo.poly([(cx - 40, 270), (cx, 300), (cx + 40, 270), (cx + 30, H), (cx - 30, H)], "sombra3")
+    c = Cv(seed=92)  # o rosto numa camada própria, para o pontilhado não vazar
+    # cabeça comprida, um pouco torta
+    c.ell(cx - 88, cy - 146, 172, 292, "cinza0")
+    c.ell(cx - 80, cy - 138, 160, 272, "cinza1")
+    c.ell(cx - 66, cy - 40, 132, 170, "cinza2")
+    c.dither(cx - 88, cy - 146, 172, 292, "cinza1", .5, skip="vazio")
+    # luz de baixo: testa no escuro
+    for i in range(150):
+        c.dither(cx - 90, cy - 150 + i, 180, 1, "sombra3", max(0, .85 - i / 150), skip="vazio")
+    # lado direito desfigurado: pele repuxada em manchas
+    for _ in range(26):
+        x = cx + r.randrange(6, 76); y = cy + r.randrange(-90, 100)
+        rw, rh = r.randrange(6, 18), r.randrange(8, 24)
+        c.ell(x - rw // 2, y - rh // 2, rw, rh, r.choice(["rosa0", "tijolo0", "rosa0"]))
+        c.dither(x - rw // 2, y - rh // 2, rw, rh // 2, "rosa1", .3, skip="vazio")
+    for _ in range(14):
+        x = cx + r.randrange(10, 70); y = cy + r.randrange(-70, 90)
+        c.line(x, y, x + r.randrange(-8, 8), y + r.randrange(10, 30), "tijolo0")
+    c.dither(cx, cy - 150, 90, 120, "sombra3", .5, skip="vazio")
+    # rugas
+    for i in range(5):
+        y = cy - 70 + i * 8
+        c.line(cx - 50, y, cx + 4, y + r.randrange(-2, 3), "cinza0")
+    # órbitas fundas; o olho direito mais baixo
+    for ex, ey, s_ in ((cx - 36, cy - 22, 24), (cx + 30, cy - 4, 20)):
+        c.ell(ex - s_ // 2 - 10, ey - s_ // 2 - 8, s_ + 20, s_ + 14, "sombra2")
+        c.ell(ex - s_ // 2 - 4, ey - s_ // 2 - 2, s_ + 8, s_ + 4, "sombra")
+        if f == 1:
+            c.hl(ex - s_ // 2, ey + 2, s_, "cinza0"); c.hl(ex - s_ // 2 + 2, ey + 3, s_ - 4, "sombra3")
+        else:
+            c.ell(ex - s_ // 2, ey - s_ // 3, s_, s_ * 2 // 3, "creme0")
+            c.ell(ex - 4, ey - 4, 8, 8, "sombra")
+            c.px(ex - 2, ey - 3, "branco")
+            c.hl(ex - s_ // 2, ey - s_ // 3, s_, "sombra2")
+    # nariz comprido
+    c.poly([(cx - 6, cy - 4), (cx + 6, cy + 40), (cx - 2, cy + 46), (cx - 16, cy + 42)], "cinza2")
+    c.line(cx - 6, cy - 4, cx + 6, cy + 40, "cinza0")
+    c.ell(cx - 14, cy + 40, 8, 5, "sombra2"); c.ell(cx + 2, cy + 41, 7, 4, "sombra2")
+    # boca
+    if f == 2:
+        c.ell(cx - 28, cy + 64, 50, 42, "sombra")
+        for tx in range(cx - 20, cx + 16, 7): c.rect(tx, cy + 66, 4, 6, "creme0")
+    else:
+        c.line(cx - 34, cy + 78, cx - 6, cy + 76, "sombra2", 3); c.line(cx - 6, cy + 76, cx + 24, cy + 84, "sombra2", 3)
+    # barba por fazer
+    c.dither(cx - 60, cy + 60, 120, 70, "cinza0", .25, skip="vazio")
+    # recorta as manchas que passaram da borda da cabeça
+    mask = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(mask).ellipse([cx - 88, cy - 146, cx + 84, cy + 146], fill=255)
+    face = Image.new("RGBA", (W, H), (0, 0, 0, 0)); face.paste(c.img, (0, 0), mask)
+    fundo.img.alpha_composite(face); fundo.px_ = fundo.img.load()
+    # brilho quente da lanterna embaixo
+    for i in range(110):
+        fundo.dither(0, 250 + i, W, 1, "mad0", i / 110 * .45)
+    return fundo
+
+def cu_mao():
+    """A mão do velho que entra pela parte de baixo, tentando alcançar."""
+    c = Cv(160, 220, seed=93)
+    c.rect(48, 100, 66, 120, "sombra2"); c.dither(48, 100, 66, 120, "sombra3", .4, skip="vazio")
+    c.ell(34, 40, 92, 80, "cinza1"); c.dither(34, 40, 92, 80, "cinza0", .4, skip="vazio")
+    for i, (fx, fh) in enumerate(((36, 60), (58, 78), (80, 74), (100, 56))):
+        c.rect(fx, 40 - fh // 2, 16, fh, "cinza1"); c.ell(fx, 40 - fh // 2 - 6, 16, 14, "cinza1")
+        c.rect(fx + 3, 40 - fh // 2 - 4, 10, 6, "creme0"); c.vl(fx + 15, 40 - fh // 2, fh, "cinza0")
+    c.line(40, 60, 120, 78, "tijolo0", 2)
+    return c
+
+def cu_lanterna():
+    """Escuro com um buraco de luz no meio (1280x720, o jogo move para seguir o dedo)."""
+    c = Cv(1280, 720, seed=95)
+    cx, cy = 640, 360
+    for y in range(720):
+        row = BAYER[y % 4]
+        for x in range(1280):
+            d = math.hypot(x - cx, (y - cy) * 1.1)
+            t = (d - 70) / 90  # 0 no centro iluminado, 1 no escuro
+            if t <= 0: continue
+            if t >= 1 or row[x % 4] < t * 16:
+                c.px_[x, y] = rgb("sombra")
+            elif row[x % 4] < (t + .35) * 16:
+                c.px_[x, y] = rgb("sombra", 150)
+    return c
+
+CLOSEUPS = {
+    "closeup.lanterna": cu_lanterna,
+    "closeup.janela.ceu": cu_ceu, "closeup.janela.quintal": cu_quintal, "closeup.janela.moldura": cu_moldura,
+    "closeup.janela.porta": lambda: cu_porta(False), "closeup.janela.porta.aberta": lambda: cu_porta(True),
+    "closeup.oliver.1": lambda: cu_oliver(0), "closeup.oliver.2": lambda: cu_oliver(1),
+    "closeup.oliver.3": lambda: cu_oliver(2), "closeup.oliver.4": lambda: cu_oliver(3),
+    "closeup.relogio": cu_relogio, "closeup.relogio.engrenagem": cu_engrenagem, "closeup.relogio.pendulo": cu_pendulo,
+    "closeup.calendario": cu_calendario, "closeup.cabana_dentro": cu_cabana_dentro,
+    "closeup.velho.1": lambda: cu_velho(0), "closeup.velho.2": lambda: cu_velho(1), "closeup.velho.3": lambda: cu_velho(2),
+    "closeup.velho.mao": cu_mao,
+}
+
+if __name__ == "__main__":
+    for nome, fn in CLOSEUPS.items():
+        fn().save(nome)
+    print("close-ups ok")

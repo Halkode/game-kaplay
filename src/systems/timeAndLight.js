@@ -1,3 +1,4 @@
+import { UI_W, UI_H } from "./../config/game.js";
 // Controla o horário interno e a iluminação dinâmica do cenário.
 // Horário inicial: 22:30 (START_TIME em core/state.js).
 // A escuridão é modulada pela hora e pelo estado das luzes do quarto.
@@ -72,7 +73,7 @@ export function getLightingOpacity(roomName = null) {
  */
 export function setupLighting(k, roomName = null) {
     const darkScreen = k.add([
-        k.rect(k.width(), k.height()),
+        k.rect(UI_W, UI_H),
         k.pos(0, 0),
         k.fixed(),
         k.color(6, 6, 18),       // azul-marinho escuro, não preto puro — mais atmosférico
