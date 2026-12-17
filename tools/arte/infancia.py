@@ -354,12 +354,12 @@ def quintal_1994(i):
     mata(c, 216, 34, "verde1", "verde2", 3 + i)
     mata(c, 222, 14, "verde0", "verde1", 9 + i)
     # grama
-    c.rect(0, 220, W, H - 220, "verde3")
-    c.vgrad(0, 220, W, 30, "verde2", 0.7, 0.1)
+    pinta_textura(c, "Tile_2.png", (0, 220, W, H), ("verde1", "verde2", "verde3", "verde4"),
+                  luz=lambda x, y: 0.78 + 0.32 * min(1, (y - 220) / 90), desloc=(i * 23, 0))
     r = random.Random(40 + i)
-    for _ in range(2600):
-        x, y = r.randrange(W), r.randrange(226, H)
-        c.vl(x, y - 2, 3, r.choice(["verde2", "verde4", "verde2"]))
+    for _ in range(900):
+        x, y = r.randrange(W), r.randrange(236, H)
+        c.vl(x, y - 2, 3, r.choice(["verde2", "verde4", "verde1"]))
     for _ in range(40):
         x, y = r.randrange(W), r.randrange(240, H)
         c.px(x, y, r.choice(["branco", "ocre2", "rosa1"]))
@@ -389,13 +389,65 @@ def quintal_1994(i):
         c.rect(0, 198, 360, 5, "creme0"); c.rect(420, 198, W - 420, 5, "creme0")
         c.rect(0, 216, 360, 5, "creme0"); c.rect(420, 216, W - 420, 5, "creme0")
         # trilha de terra até a mata
-        c.poly([(372, 222), (408, 222), (470, H), (300, H)], "mad4")
-        c.poly([(380, 222), (400, 222), (420, H), (350, H)], "mad5")
+        def trilha(x, y):
+            t = (y - 222) / (H - 222)
+            return 372 + (300 - 372) * t <= x <= 408 + (470 - 408) * t
+        def luz_trilha(x, y):
+            t = (y - 222) / (H - 222); meio = 390 + (385 - 390) * t; larg = 18 + 67 * t
+            return 1.08 - 0.3 * min(1, abs(x - meio) / larg) - 0.15 * (1 - t)
+        pinta_textura(c, "tile_5.png", (290, 222, 480, H), ("sombra3", "mad1", "mad2", "mad3", "mad4", "mad5", "creme0"),
+                      mask=trilha, luz=luz_trilha)
         # pegadas pequenas indo para a mata (Oliver foi para lá)
         for k_, (fx, fy) in enumerate(((392, 232), (386, 246), (396, 262), (384, 280), (398, 300), (382, 322), (400, 344))):
             sz = 2 + k_ // 2
             c.ell(fx, fy, sz + 1, sz + 2, "mad2")
     return c
+
+# ── Texturas do Texture.zip (src/assets/textures, ver CREDITS.md) ────────────
+# Os tiles entram só como desenho de fundo (veio, casca, pedra, grama): a cor é
+# sempre trazida de volta para a paleta P, para tudo continuar no mesmo estilo.
+
+TEXTURAS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src", "assets", "textures")
+_tex = {}
+
+def textura(nome):
+    if nome not in _tex:
+        im = Image.open(os.path.join(TEXTURAS, nome)).convert("RGB")
+        px = im.load(); w, h = im.size
+        lum = [[(0.3 * px[x, y][0] + 0.59 * px[x, y][1] + 0.11 * px[x, y][2]) for x in range(w)] for y in range(h)]
+        lo = min(min(r) for r in lum); hi = max(max(r) for r in lum)
+        lum = [[(v - lo) / max(1, hi - lo) for v in r] for r in lum]
+        _tex[nome] = (w, h, lum, px)
+    return _tex[nome]
+
+def retex(c, nome, mapa, ramp, peso=0.45, box=None, escala=1, desloc=(0, 0)):
+    """Pixels com as cores de 'mapa' (cor -> tom 0..1) ganham o desenho da textura, na rampa dada."""
+    tw, th, lum, _ = textura(nome)
+    chaves = {rgb(k)[:3]: v for k, v in mapa.items()}
+    x0, y0, x1, y1 = box or (0, 0, c.w, c.h)
+    for y in range(max(0, y0), min(c.h, y1)):
+        for x in range(max(0, x0), min(c.w, x1)):
+            cur = c.px_[x, y]
+            if cur[3] == 0: continue
+            base = chaves.get(cur[:3])
+            if base is None: continue
+            l = lum[((y + desloc[1]) // escala) % th][((x + desloc[0]) // escala) % tw]
+            _tom(c, x, y, base + peso * (l - 0.5), ramp)
+
+def pinta_textura(c, nome, box, cores, mask=None, luz=None, escala=1, desloc=(0, 0)):
+    """Copia a textura para a caixa, trocando cada cor pela mais próxima entre 'cores' da paleta.
+    luz(x, y) -> fator que escurece (<1) ou clareia (>1) antes de escolher a cor."""
+    tw, th, _, tpx = textura(nome)
+    pal = [(k, rgb(k)[:3]) for k in cores]
+    x0, y0, x1, y1 = box
+    for y in range(max(0, y0), min(c.h, y1)):
+        for x in range(max(0, x0), min(c.w, x1)):
+            if mask and not mask(x, y): continue
+            r_, g_, b_ = tpx[((x + desloc[0]) // escala) % tw, ((y + desloc[1]) // escala) % th]
+            f = luz(x, y) if luz else 1.0
+            r_, g_, b_ = r_ * f, g_ * f, b_ * f
+            k = min(pal, key=lambda kc: (kc[1][0] - r_) ** 2 * 0.3 + (kc[1][1] - g_) ** 2 * 0.59 + (kc[1][2] - b_) ** 2 * 0.11)[0]
+            c.px(x, y, k)
 
 # ── Móveis e objetos (sprites com fundo transparente) ─────────────────────────
 
@@ -665,80 +717,274 @@ def relogio_pendulo():
     c.ell(0, 82, 16, 16, "ocre0"); c.ell(1, 83, 14, 14, "ocre1"); c.ell(3, 85, 8, 8, "ocre2"); c.px(5, 87, "creme2")
     return c
 
+def _tom(c, x, y, s, ramp):
+    """Pinta (x,y) com o tom da rampa que corresponde a s (0..1), com pontilhado só na transição."""
+    n = len(ramp) - 1
+    v = max(0.0, min(0.999, s)) * n
+    i = int(v); f = v - i
+    if 0.38 < f < 0.62:
+        i = i + 1 if BAYER[y % 4][x % 4] / 16 < (f - 0.38) / 0.24 else i
+    elif f >= 0.62:
+        i += 1
+    c.px(x, y, ramp[min(n, i)])
+
+def copa_arvore():
+    """Copa da mangueira: um volume só, em tufos, com luz vindo de cima à esquerda."""
+    W_, H_ = 240, 190
+    c = Cv(W_, H_, seed=81)
+    r = random.Random(82)
+    lobos = [(120, 72, 70, 52), (66, 104, 48, 40), (176, 102, 50, 40), (92, 50, 44, 34), (152, 48, 46, 34),
+             (120, 120, 62, 36), (36, 130, 30, 24), (204, 128, 30, 24), (120, 26, 36, 24), (60, 70, 30, 26), (184, 70, 30, 26)]
+    # tufos pequenos espalhados (dão a textura de folhagem)
+    tufos = []
+    for gy in range(0, H_, 11):
+        for gx in range(0, W_, 12):
+            tufos.append((gx + r.uniform(-4, 4) + (6 if (gy // 11) % 2 else 0), gy + r.uniform(-3, 3), r.uniform(6, 9)))
+    # máscara com borda recortada em folhas
+    dentro = {}
+    for y in range(H_):
+        for x in range(W_):
+            best = 0; lob = None
+            for (cx, cy, rx, ry) in lobos:
+                d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2
+                m = 1 - d
+                if m > best: best, lob = m, (cx, cy, rx, ry)
+            if lob is None: continue
+            dentro[(x, y)] = (best, lob)
+    # recorte da borda: tira e põe pontinhos de folha
+    borda = set()
+    for (x, y), (m, lob) in list(dentro.items()):
+        if m < 0.12:
+            borda.add((x, y))
+    for (x, y) in borda:
+        if r.random() < 0.45: dentro.pop((x, y), None)
+    for (x, y) in list(borda):
+        if r.random() < 0.08:
+            for dx, dy in ((0, 1), (1, 1), (-1, 1), (0, 2)):
+                if (x + dx, y + dy) not in dentro: dentro[(x + dx, y + dy)] = (0.01, None)
+    ramp = ["verde0", "verde1", "verde2", "verde3", "verde4"]
+    folhas = textura("Tile13.png")[2]
+    for (x, y), (m, lob) in dentro.items():
+        g = 1 - (y / H_) * 0.9 - (x / W_) * 0.25                    # global: mais claro em cima à esquerda
+        if lob:
+            cx, cy, rx, ry = lob
+            l = -((x - cx) / rx * 0.5 + (y - cy) / ry * 0.85)       # cada lobo com seu volume
+        else:
+            l = -0.6
+        # tufo mais próximo
+        tb = min(tufos, key=lambda t: (t[0] - x) ** 2 + (t[1] - y) ** 2)
+        dx, dy = (x - tb[0]) / tb[2], (y - tb[1]) / tb[2]
+        tl = -(dx * 0.6 + dy * 0.9) if dx * dx + dy * dy < 1.2 else -0.5
+        s = 0.42 * g + 0.25 * (l * 0.5 + 0.5) + 0.33 * (tl * 0.5 + 0.5) - 0.12
+        s += 0.32 * (folhas[y % 64][x % 64] - 0.5)
+        if m < 0.2: s -= 0.12                                       # borda um pouco mais escura
+        _tom(c, x, y, s, ramp)
+    # contorno escuro embaixo e à direita, para a copa não ficar "solta"
+    for (x, y) in list(dentro):
+        if (x, y + 1) not in dentro or (x + 1, y) not in dentro:
+            if y > 60 or x > 170: c.px(x, y, "verde0")
+    # brilhos de folha nos tufos de cima
+    for _ in range(170):
+        x, y = r.randrange(W_), r.randrange(int(H_ * 0.7))
+        if (x, y) in dentro and (x + 1, y) in dentro and c.px_[x, y][:3] in (rgb("verde3")[:3], rgb("verde4")[:3]):
+            c.px(x, y, "verde4"); c.px(x + 1, y, "creme2" if r.random() < 0.12 else "verde4")
+    # mangas: umas poucas, penduradas embaixo
+    for (x, y) in [(70, 140), (150, 146), (176, 132), (104, 152)]:
+        if (x, y) in dentro:
+            c.ell(x, y, 6, 8, "ocre1"); c.px(x + 1, y + 1, "ocre2"); c.px(x + 2, y + 1, "ocre2"); c.px(x + 4, y + 6, "tijolo1")
+            c.vl(x + 3, y - 2, 2, "mad0")
+    return c
+
 def arvore():
+    """Tronco, raízes e galhos da mangueira (a copa é outra camada, que mexe com o vento)."""
     W_, H_ = 240, 330
     c = Cv(W_, H_, seed=70)
-    sombra_chao(c, 20, H_ - 18, W_ - 40, 18, .5)
-    # tronco
-    c.poly([(100, H_ - 8), (140, H_ - 8), (132, 150), (128, 110), (112, 110), (108, 150)], "mad1")
-    c.poly([(120, H_ - 8), (140, H_ - 8), (132, 150), (126, 110)], "mad0")
-    for y in range(120, H_ - 10, 9): c.hl(108 + (y % 5), y, 10, "mad2")
-    c.line(124, 150, 186, 108, "mad1", 8); c.line(116, 160, 56, 118, "mad1", 7)
-    # copa em camadas
-    r = random.Random(71)
-    for ramp, n, rad in ((("verde0", "verde1"), 26, 46), (("verde1", "verde2"), 30, 36), (("verde2", "verde3"), 26, 26), (("verde3", "verde4"), 18, 14)):
-        for _ in range(n):
-            x = r.randrange(20, W_ - 20); y = r.randrange(18, 150)
-            if ((x - 120) / 110) ** 2 + ((y - 85) / 80) ** 2 > 1: continue
-            rr = r.randrange(rad // 2, rad)
-            c.ell(x - rr // 2, y - rr // 2, rr, int(rr * .8), ramp[0])
-            c.ell(x - rr // 2 + 2, y - rr // 2, rr - 4, int(rr * .5), ramp[1])
+    chao = H_ - 12
+    # sombra da copa no chão
+    for i in range(16):
+        t = 1 - abs((i - 8) / 8)
+        ww = int(200 * (0.6 + 0.4 * t))
+        c.dither((W_ - ww) // 2 + 6, chao - 6 + i, ww, 1, "verde1", 0.55 * t)
+    # galhos que sobem para dentro da copa
+    for (x0, y0, x1, y1, w) in [(116, 190, 70, 120, 10), (124, 186, 160, 110, 10), (120, 180, 118, 90, 9),
+                                (80, 132, 46, 112, 5), (154, 122, 196, 104, 5), (118, 110, 98, 70, 5), (120, 110, 144, 64, 5)]:
+        c.line(x0, y0, x1, y1, "mad0", w + 2); c.line(x0, y0, x1, y1, "mad1", w); c.line(x0 - 1, y0, x1 - 1, y1, "mad2", max(1, w // 3))
+    # galho do balanço, saindo para a direita, abaixo da copa
+    c.line(122, 196, 210, 170, "mad0", 9); c.line(122, 195, 210, 169, "mad1", 6); c.line(122, 193, 210, 167, "mad3", 2)
+    c.ell(204, 165, 10, 10, "mad0"); c.ell(205, 166, 7, 7, "mad1")
+    # tronco afinando para cima, com raízes
+    topo, base = 170, chao
+    for y in range(topo, base + 1):
+        t = (y - topo) / (base - topo)
+        meia = 11 + 6 * t + (14 * max(0, t - 0.82) / 0.18) ** 1.3
+        cx = 120 + 3 * math.sin(y / 23)
+        x0, x1 = int(cx - meia), int(cx + meia)
+        for x in range(x0, x1 + 1):
+            u = (x - x0) / max(1, x1 - x0)                # 0 = lado iluminado
+            tone = "mad3" if u < 0.18 else "mad2" if u < 0.45 else "mad1" if u < 0.8 else "mad0"
+            c.px(x, y, tone)
+        c.px(x0, y, "mad0"); c.px(x1, y, "sombra2")
+    # nó no tronco
+    c.ell(122, 236, 8, 10, "mad0"); c.ell(124, 238, 4, 6, "sombra2")
+    # raízes
+    for (x1, y1) in [(86, chao + 4), (152, chao + 3), (100, chao + 6), (140, chao + 6)]:
+        c.line(120, chao - 10, x1, y1, "mad1", 5); c.line(120, chao - 11, x1, y1 - 1, "mad2", 2)
+    # casca: o desenho da Tile10 por cima da luz e sombra do tronco e dos galhos
+    retex(c, "Tile10.png", {"sombra2": 0.02, "mad0": 0.22, "mad1": 0.45, "mad2": 0.68, "mad3": 0.9},
+          ("sombra2", "mad0", "mad1", "mad2", "mad3"), peso=0.55, box=(0, 60, 240, chao + 8))
+    # capim na base
+    r = random.Random(77)
+    for x in range(84, 160, 2):
+        h = r.randrange(2, 8); c.vl(x, chao + 2 - h, h, r.choice(["verde2", "verde3", "verde1"]))
     return c
 
 def balanco():
-    c = Cv(48, 164, seed=75)
-    c.vl(8, 0, 154, "creme0"); c.vl(9, 0, 154, "creme2"); c.vl(38, 0, 154, "creme0"); c.vl(39, 0, 154, "creme2")
-    tabua(c, 0, 152, 48, 9, veio=False)
-    c.hl(0, 160, 48, "mad0")
+    c = Cv(48, 142, seed=75)
+    for x in (8, 38):
+        c.vl(x, 0, 132, "creme0"); c.vl(x + 1, 0, 132, "creme2")
+        for y in range(3, 132, 6): c.px(x + 1, y, "creme0")         # corda torcida
+    tabua(c, 0, 130, 48, 9, veio=False)
+    c.hl(0, 138, 48, "mad0")
     return c
 
 def cabana():
+    """Cabana velha de tábuas: frente com empena, lado em perspectiva, telhado de telhas gastas."""
     W_, H_ = 232, 208
     c = Cv(W_, H_, seed=72)
-    sombra_chao(c, 0, H_ - 14, W_, 14, .6)
-    # parede de tábuas velhas
-    x0, y0, w, h = 20, 70, W_ - 40, H_ - 82
-    for x in range(x0, x0 + w, 12):
-        ramp = ("mad0", "mad0", "mad1", "mad2", "mad2") if (x // 12) % 3 else ("mad0", "mad0", "mad1", "mad1", "mad2")
-        tabua(c, x, y0 + c.r.randrange(4), 12, h - c.r.randrange(3), ramp=ramp)
-    c.dither(x0, y0 + h - 30, w, 30, "verde1", .25)
-    # telhado torto
-    c.poly([(4, 78), (W_ // 2 + 6, 10), (W_ - 2, 82), (W_ - 10, 90), (W_ // 2 + 4, 24), (12, 88)], "sombra3")
-    c.poly([(8, 76), (W_ // 2 + 6, 14), (W_ - 6, 80), (W_ // 2 + 4, 28), (14, 82)], "tijolo0")
-    for i in range(10):
-        c.line(W_ // 2 + 6 - i * 10, 16 + i * 6, W_ // 2 + 6 - i * 10 + 6, 26 + i * 6, "sombra3")
-    c.dither(30, 30, 170, 50, "verde1", .15, skip="vazio")
-    # porta escura
-    c.rect(94, 104, 46, 92, "sombra"); c.vgrad(94, 104, 46, 92, "sombra2", .2, 0)
-    c.frame(92, 102, 50, 94, "mad0")
-    # janela tapada
-    c.rect(40, 110, 30, 26, "sombra2"); c.line(40, 110, 70, 136, "mad1", 3); c.line(70, 110, 40, 136, "mad1", 3)
-    # mato na base
-    for x in range(10, W_ - 10, 3):
-        hh = c.r.randrange(4, 16); c.vl(x, H_ - 12 - hh, hh, c.r.choice(["verde1", "verde2", "verde3"]))
+    r = random.Random(73)
+    chao = H_ - 12
+    # sombra no chão
+    for i in range(12):
+        t = 1 - abs((i - 6) / 6); c.dither(6, chao - 4 + i, W_ - 12, 1, "sombra2", 0.6 * t)
+    fx0, fx1 = 18, 160                 # frente
+    sx1 = 214                          # fundo do lado
+    topo_parede = 92
+    cume = (fx0 + fx1) // 2, 34
+    # lado (mais escuro), recuando para a direita
+    lado = [(fx1, topo_parede), (sx1, topo_parede - 14), (sx1, chao - 12), (fx1, chao)]
+    c.poly(lado, "mad0")
+    for x in range(fx1 + 2, sx1, 9):
+        yt = topo_parede - int((x - fx1) * 14 / (sx1 - fx1)); yb = chao - int((x - fx1) * 12 / (sx1 - fx1))
+        c.vl(x, yt, yb - yt, "sombra3"); c.vl(x + 1, yt + 2, yb - yt - 4, "mad1")
+    c.poly([(fx1, topo_parede), (sx1, topo_parede - 14), (sx1, topo_parede - 6), (fx1, topo_parede + 8)], "sombra3")
+    # frente: tábuas verticais até a empena
+    for x in range(fx0, fx1, 11):
+        w = min(11, fx1 - x)
+        meio = x + w / 2
+        yt = cume[1] + abs(meio - cume[0]) * (topo_parede - cume[1]) / ((fx1 - fx0) / 2)
+        ramp = ("mad0", "mad1", "mad2", "mad3", "mad3") if r.random() < 0.6 else ("mad0", "mad1", "mad1", "mad2", "mad3")
+        tabua(c, x, int(yt), w, chao - int(yt) - r.randrange(0, 3), ramp=ramp)
+        if r.random() < 0.3: c.vl(x + w - 1, int(yt) + 6, chao - int(yt) - 10, "sombra")  # fresta
+    # recorta a empena em triângulo
+    for y in range(0, topo_parede):
+        meia = (y - cume[1]) * ((fx1 - fx0) / 2) / (topo_parede - cume[1])
+        for x in range(fx0, fx1):
+            if y < cume[1] or abs(x - cume[0]) > meia:
+                if c.px_[x, y][3] and x < fx1: c.px_[x, y] = (0, 0, 0, 0)
+    # viga atravessada e sombra do beiral na frente
+    c.rect(fx0, topo_parede - 2, fx1 - fx0, 4, "mad1"); c.hl(fx0, topo_parede - 2, fx1 - fx0, "mad3")
+    c.hl(fx0, topo_parede + 2, fx1 - fx0, "sombra3"); c.dither(fx0, topo_parede + 3, fx1 - fx0, 2, "mad0", 0.5)
+    # telhado: água do lado, coberta de telhas
+    ag = [(cume[0] + 4, cume[1] - 4), (sx1 + 10, topo_parede - 26), (sx1 + 10, topo_parede - 18), (fx1 + 8, topo_parede + 4)]
+    c.poly(ag, "tijolo1")
+    n_f = 9
+    for k_ in range(1, n_f + 1):        # fileiras de telha, paralelas ao beiral
+        t = k_ / n_f
+        a = (ag[0][0] + (ag[3][0] - ag[0][0]) * t, ag[0][1] + (ag[3][1] - ag[0][1]) * t)
+        b = (ag[1][0] + (ag[2][0] - ag[1][0]) * t, ag[1][1] + (ag[2][1] - ag[1][1]) * t)
+        t0 = (k_ - 1) / n_f
+        a0 = (ag[0][0] + (ag[3][0] - ag[0][0]) * t0, ag[0][1] + (ag[3][1] - ag[0][1]) * t0)
+        c.line(int(a[0]), int(a[1]), int(b[0]), int(b[1]), "tijolo0", 2)
+        c.line(int(a0[0]) + 2, int(a0[1]) + 2, int(b[0]), int(b[1]) - int((a[1] - a0[1])) + 2, "tijolo2")
+        # juntas entre telhas, desencontradas a cada fileira
+        L = int(math.hypot(b[0] - a[0], b[1] - a[1]))
+        for d in range(4 + (k_ % 2) * 4, L - 2, 8):
+            u = d / L
+            x = int(a[0] + (b[0] - a[0]) * u); y = int(a[1] + (b[1] - a[1]) * u)
+            c.line(x, y, x - 2, y - 5, "tijolo0")
+    # telhas faltando e musgo no telhado (em tufos, não pontilhado)
+    for (u, k_) in [(0.35, 3), (0.62, 6), (0.8, 2)]:
+        t = k_ / n_f
+        a = (ag[0][0] + (ag[3][0] - ag[0][0]) * t, ag[0][1] + (ag[3][1] - ag[0][1]) * t)
+        b = (ag[1][0] + (ag[2][0] - ag[1][0]) * t, ag[1][1] + (ag[2][1] - ag[1][1]) * t)
+        x = int(a[0] + (b[0] - a[0]) * u); y = int(a[1] + (b[1] - a[1]) * u)
+        c.poly([(x, y - 4), (x + 7, y - 6), (x + 7, y - 1), (x, y + 1)], "sombra2")
+    for (u, k_) in [(0.15, 8), (0.3, 9), (0.55, 8), (0.9, 7), (0.7, 9)]:
+        t = k_ / n_f
+        a = (ag[0][0] + (ag[3][0] - ag[0][0]) * t, ag[0][1] + (ag[3][1] - ag[0][1]) * t)
+        b = (ag[1][0] + (ag[2][0] - ag[1][0]) * t, ag[1][1] + (ag[2][1] - ag[1][1]) * t)
+        x = int(a[0] + (b[0] - a[0]) * u); y = int(a[1] + (b[1] - a[1]) * u)
+        c.ell(x - 5, y - 4, 11, 5, "verde1"); c.ell(x - 3, y - 4, 6, 3, "verde2"); c.px(x - 1, y - 4, "verde3")
+    # beirais da frente (tábuas de acabamento) com a ponta passando da parede
+    for (x0, y0, x1, y1) in [(cume[0], cume[1] - 6, fx0 - 12, topo_parede + 8), (cume[0], cume[1] - 6, fx1 + 12, topo_parede + 8)]:
+        c.line(x0, y0, x1, y1, "sombra2", 9); c.line(x0, y0 - 1, x1, y1 - 1, "tijolo1", 5); c.line(x0, y0 - 3, x1, y1 - 3, "tijolo2", 2)
+    # janela tapada com tábuas, vidro quebrado
+    jx, jy = 32, 114
+    c.rect(jx, jy, 30, 28, "sombra"); c.frame(jx - 2, jy - 2, 34, 32, "mad1")
+    c.poly([(jx, jy), (jx + 12, jy), (jx, jy + 14)], "azul0"); c.px(jx + 2, jy + 2, "azul2")
+    tabua(c, jx - 4, jy + 6, 38, 6, ramp=("mad0", "mad1", "mad2", "mad3", "mad4"), veio=False)
+    tabua(c, jx - 2, jy + 18, 36, 6, ramp=("mad0", "mad1", "mad2", "mad3", "mad3"), veio=False)
+    for (x, y) in [(jx - 2, jy + 8), (jx + 30, jy + 8), (jx, jy + 20), (jx + 28, jy + 20)]: c.px(x, y, "cinza2")
+    # porta de tábuas com travessa em Z, entreaberta (uma fresta escura)
+    c.rect(86, 106, 46, chao - 106, "sombra")          # vão
+    c.frame(84, 104, 50, chao - 104 + 1, "mad0")
+    for x in range(92, 132, 8): tabua(c, x, 108, 8, chao - 110, ramp=("mad0", "mad1", "mad2", "mad3", "mad3"), veio=False)
+    c.line(94, 120, 128, 120, "mad0", 4); c.line(94, 176, 128, 176, "mad0", 4); c.line(96, 176, 126, 122, "mad0", 4)
+    c.line(94, 119, 128, 119, "mad3"); c.line(94, 175, 128, 175, "mad3")
+    c.rect(124, 146, 3, 4, "cinza1")                    # maçaneta
+    c.vgrad(86, 106, 6, chao - 106, "sombra2", 0.3, 0.0)  # fresta
+    # musgo e trepadeira na quina
+    for y in range(110, chao):
+        if r.random() < 0.5: c.px(fx1 - 2 + int(2 * math.sin(y / 5)), y, r.choice(["verde1", "verde2"]))
+        if r.random() < 0.15: c.px(fx1 - 4 + int(2 * math.sin(y / 5)), y, "verde3")
+    for (x, w) in [(fx0, 26), (70, 14), (140, 20)]:      # musgo na base, em tufos
+        c.ell(x, chao - 9, w, 10, "verde1"); c.ell(x + 2, chao - 9, w - 6, 5, "verde2")
+    # veio da madeira (Tile_20) nas tábuas da frente, do lado, da porta e da janela
+    retex(c, "Tile_20.png", {"sombra3": 0.04, "mad0": 0.16, "mad1": 0.36, "mad2": 0.56, "mad3": 0.76, "mad4": 0.94},
+          ("sombra3", "mad0", "mad1", "mad2", "mad3", "mad4"), peso=0.4, box=(0, 30, W_, chao))
+    # base de pedra com musgo (stonewallmoss2)
+    cores_pedra = ("sombra2", "sombra3", "cinza0", "cinza1", "cinza2", "verde1", "verde2", "verde3")
+    pinta_textura(c, "stonewallmoss2.png", (fx0 - 2, chao - 10, fx1 + 1, chao + 2), cores_pedra, escala=1)
+    def lado_base(x, y):
+        k_ = (x - fx1) / (sx1 - fx1); yb = chao - k_ * 12
+        return yb - 10 <= y <= yb + 1
+    pinta_textura(c, "stonewallmoss2.png", (fx1, chao - 24, sx1, chao + 2), cores_pedra, mask=lado_base, luz=lambda x, y: 0.7)
+    c.hl(fx0 - 2, chao - 11, fx1 - fx0 + 3, "sombra2")
+    # mato na frente
+    for x in range(6, W_ - 6, 2):
+        hh = r.randrange(3, 14)
+        c.vl(x, chao + 2 - hh, hh, r.choice(["verde1", "verde2", "verde3", "verde2"]))
     return c
 
 def cabana_aberta():
     c = cabana()
-    c.rect(94, 104, 46, 92, "sombra")
-    c.poly([(94, 104), (78, 98), (78, 202), (94, 196)], "mad1"); c.vl(78, 98, 104, "mad2")
+    chao = 208 - 12
+    c.rect(86, 106, 46, chao - 106, "sombra")
+    c.vgrad(86, 106, 46, 30, "sombra2", 0.0, 0.0)
+    # porta aberta para fora, vista de lado
+    c.poly([(86, 106), (70, 100), (70, chao + 4), (86, chao)], "mad1")
+    c.vl(70, 100, chao - 96, "mad3"); c.line(70, 100, 86, 106, "mad3")
+    for y in (118, 174): c.line(71, y - 4, 85, y, "mad0", 3)
     return c
 
+def cabana_escuro():
+    """A fresta da porta, por cima da cabana: o jogo faz o escuro 'respirar'."""
+    c = Cv(46, 90)
+    c.rect(0, 0, 6, 90, "sombra")
+    for x in range(6, 14):
+        c.dither(x, 0, 1, 90, "sombra", 0.5 - (x - 6) * 0.06)
+    return c
+
+
+GERADO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "gerado")
+
+def gerado(nome):
+    """Imagens geradas no PixelLab (ver CREDITS.md). Para trocar, basta substituir o arquivo."""
+    return Image.open(os.path.join(GERADO, nome)).convert("RGBA")
+
 def velho():
-    W_, H_ = 60, 136
-    c = Cv(W_, H_, seed=73)
-    # silhueta curvada de casaco escuro, meio escondida
-    c.poly([(16, 40), (36, 34), (46, 44), (50, 120), (8, 120), (12, 60)], "sombra2")
-    c.poly([(30, 38), (36, 34), (46, 44), (50, 120), (36, 120)], "sombra")
-    c.ell(18, 14, 22, 26, "cinza0")
-    c.ell(20, 16, 16, 20, "cinza1")
-    c.dither(18, 14, 22, 26, "sombra3", .5)
-    c.px(24, 24, "sombra"); c.px(25, 24, "sombra"); c.px(31, 23, "sombra")
-    c.line(22, 31, 32, 33, "sombra2")
-    c.rect(18, 8, 22, 6, "cinza2"); c.dither(16, 8, 26, 10, "cinza1", .6)
-    # braço esticado
-    c.line(40, 52, 58, 70, "sombra2", 4); c.ell(54, 66, 6, 6, "cinza1")
-    c.rect(14, 120, 10, 14, "sombra"); c.rect(34, 120, 10, 14, "sombra")
+    c = Cv(60, 136, seed=73)
+    c.img.alpha_composite(gerado("velho_corpo.png")); c.px_ = c.img.load()
     return c
 
 ROUPAS = [("tijolo2", 30, 34), ("azul2", 26, 40), ("ocre2", 34, 26), ("branco", 30, 44)]
@@ -803,6 +1049,7 @@ MOVEIS = {
     "quintal_1994.arvore": arvore, "quintal_1994.cabana": cabana, "quintal_1994.cabana.aberta": cabana_aberta,
     "quintal_1994.velho": velho, "quintal_1994.varal": varal_vazio,
     "anim.relogio.pendulo": relogio_pendulo, "anim.balanco": balanco,
+    "anim.arvore.copa": copa_arvore, "anim.cabana.escuro": cabana_escuro,
     "anim.roupa.1": lambda: roupa(0), "anim.roupa.2": lambda: roupa(1), "anim.roupa.3": lambda: roupa(2), "anim.roupa.4": lambda: roupa(3),
     "anim.ceu": ceu_fundo, "anim.nuvem.1": lambda: nuvem(0), "anim.nuvem.2": lambda: nuvem(1), "anim.nuvem.3": lambda: nuvem(2),
     "anim.tv.estatica.1": lambda: estatica(0), "anim.tv.estatica.2": lambda: estatica(1), "anim.tv.estatica.3": lambda: estatica(2),
@@ -1066,80 +1313,49 @@ def cu_cabana_dentro():
     return c
 
 def cu_velho(f):
-    """O rosto do velho na luz da lanterna, que vem de baixo.
-    f=0 olhos abertos, f=1 piscando, f=2 boca aberta (o lapso)."""
-    fundo = Cv(seed=92)
-    fundo.rect(0, 0, W, H, "sombra")
-    cx, cy = 330, 176
-    r = random.Random(94)
-    # gola do casaco
-    fundo.poly([(cx - 150, H), (cx - 70, 250), (cx + 70, 250), (cx + 160, H)], "sombra2")
-    fundo.poly([(cx - 40, 270), (cx, 300), (cx + 40, 270), (cx + 30, H), (cx - 30, H)], "sombra3")
-    c = Cv(seed=92)  # o rosto numa camada própria, para o pontilhado não vazar
-    # cabeça comprida, um pouco torta
-    c.ell(cx - 88, cy - 146, 172, 292, "cinza0")
-    c.ell(cx - 80, cy - 138, 160, 272, "cinza1")
-    c.ell(cx - 66, cy - 40, 132, 170, "cinza2")
-    c.dither(cx - 88, cy - 146, 172, 292, "cinza1", .5, skip="vazio")
-    # luz de baixo: testa no escuro
-    for i in range(150):
-        c.dither(cx - 90, cy - 150 + i, 180, 1, "sombra3", max(0, .85 - i / 150), skip="vazio")
-    # lado direito desfigurado: pele repuxada em manchas
-    for _ in range(26):
-        x = cx + r.randrange(6, 76); y = cy + r.randrange(-90, 100)
-        rw, rh = r.randrange(6, 18), r.randrange(8, 24)
-        c.ell(x - rw // 2, y - rh // 2, rw, rh, r.choice(["rosa0", "tijolo0", "rosa0"]))
-        c.dither(x - rw // 2, y - rh // 2, rw, rh // 2, "rosa1", .3, skip="vazio")
-    for _ in range(14):
-        x = cx + r.randrange(10, 70); y = cy + r.randrange(-70, 90)
-        c.line(x, y, x + r.randrange(-8, 8), y + r.randrange(10, 30), "tijolo0")
-    c.dither(cx, cy - 150, 90, 120, "sombra3", .5, skip="vazio")
-    # rugas
-    for i in range(5):
-        y = cy - 70 + i * 8
-        c.line(cx - 50, y, cx + 4, y + r.randrange(-2, 3), "cinza0")
-    # órbitas fundas; o olho direito mais baixo
-    for ex, ey, s_ in ((cx - 36, cy - 22, 24), (cx + 30, cy - 4, 20)):
-        c.ell(ex - s_ // 2 - 10, ey - s_ // 2 - 8, s_ + 20, s_ + 14, "sombra2")
-        c.ell(ex - s_ // 2 - 4, ey - s_ // 2 - 2, s_ + 8, s_ + 4, "sombra")
-        if f == 1:
-            c.hl(ex - s_ // 2, ey + 2, s_, "cinza0"); c.hl(ex - s_ // 2 + 2, ey + 3, s_ - 4, "sombra3")
-        else:
-            c.ell(ex - s_ // 2, ey - s_ // 3, s_, s_ * 2 // 3, "creme0")
-            c.ell(ex - 4, ey - 4, 8, 8, "sombra")
-            c.px(ex - 2, ey - 3, "branco")
-            c.hl(ex - s_ // 2, ey - s_ // 3, s_, "sombra2")
-    # nariz comprido
-    c.poly([(cx - 6, cy - 4), (cx + 6, cy + 40), (cx - 2, cy + 46), (cx - 16, cy + 42)], "cinza2")
-    c.line(cx - 6, cy - 4, cx + 6, cy + 40, "cinza0")
-    c.ell(cx - 14, cy + 40, 8, 5, "sombra2"); c.ell(cx + 2, cy + 41, 7, 4, "sombra2")
-    # boca
+    """O rosto do velho na luz da lanterna (gerado no PixelLab, em 2x).
+    f=0 olhos abertos, f=1 piscando, f=2 o lapso: por um instante aparece o rosto duro, com falha."""
+    c = Cv(seed=92)
+    c.rect(0, 0, W, H, "sombra")
     if f == 2:
-        c.ell(cx - 28, cy + 64, 50, 42, "sombra")
-        for tx in range(cx - 20, cx + 16, 7): c.rect(tx, cy + 66, 4, 6, "creme0")
+        rosto = _falha(gerado("velho_rosto_lapso.png"))
     else:
-        c.line(cx - 34, cy + 78, cx - 6, cy + 76, "sombra2", 3); c.line(cx - 6, cy + 76, cx + 24, cy + 84, "sombra2", 3)
-    # barba por fazer
-    c.dither(cx - 60, cy + 60, 120, 70, "cinza0", .25, skip="vazio")
-    # recorta as manchas que passaram da borda da cabeça
-    mask = Image.new("L", (W, H), 0)
-    ImageDraw.Draw(mask).ellipse([cx - 88, cy - 146, cx + 84, cy + 146], fill=255)
-    face = Image.new("RGBA", (W, H), (0, 0, 0, 0)); face.paste(c.img, (0, 0), mask)
-    fundo.img.alpha_composite(face); fundo.px_ = fundo.img.load()
+        rosto = gerado("velho_rosto.png")
+        if f == 1: rosto = _piscar(rosto)
+    rosto = rosto.resize((rosto.width * 2, rosto.height * 2), Image.NEAREST)
+    c.img.alpha_composite(rosto, (330 - rosto.width // 2, H - rosto.height + 4)); c.px_ = c.img.load()
     # brilho quente da lanterna embaixo
-    for i in range(110):
-        fundo.dither(0, 250 + i, W, 1, "mad0", i / 110 * .45)
-    return fundo
+    for i in range(80):
+        c.dither(0, 280 + i, W, 1, "mad0", i / 80 * .35, skip="sombra")
+    return c
+
+def _piscar(im):
+    from collections import Counter
+    im = im.copy(); px = im.load()
+    for (x0, x1) in ((67, 80), (94, 110)):
+        cs = Counter(px[x, y][:3] for x in range(x0, x1) for y in range(75, 80)).most_common(3)
+        cxm, w = (x0 + x1) / 2, (x1 - x0) / 2
+        for y in range(63, 73):
+            for x in range(x0, x1):
+                curva = int(2.2 * (1 - ((x - cxm) / w) ** 2))
+                if y < 64 and abs(x - cxm) > w - 2: continue
+                if y <= 68 + curva: px[x, y] = (*(cs[0][0] if (x + y) % 5 else cs[1][0]), 255)
+                elif y == 69 + curva: px[x, y] = rgb("sombra")
+        for x in range(x0 + 2, x1 - 2): px[x, 65] = (*cs[2][0], 255)
+    return im
+
+def _falha(im, seed=3):
+    r = random.Random(seed); im = im.copy()
+    for _ in range(7):
+        y = r.randrange(10, im.height - 6); h = r.randrange(2, 7); dx = r.choice([-1, 1]) * r.randrange(3, 10)
+        faixa = im.crop((0, y, im.width, y + h)); im.paste(rgb("sombra"), (0, y, im.width, y + h)); im.paste(faixa, (dx, y))
+    return im
 
 def cu_mao():
-    """A mão do velho que entra pela parte de baixo, tentando alcançar."""
+    """A mão do velho que entra pela parte de baixo, tentando alcançar (gerada no PixelLab, em 2x)."""
     c = Cv(160, 220, seed=93)
-    c.rect(48, 100, 66, 120, "sombra2"); c.dither(48, 100, 66, 120, "sombra3", .4, skip="vazio")
-    c.ell(34, 40, 92, 80, "cinza1"); c.dither(34, 40, 92, 80, "cinza0", .4, skip="vazio")
-    for i, (fx, fh) in enumerate(((36, 60), (58, 78), (80, 74), (100, 56))):
-        c.rect(fx, 40 - fh // 2, 16, fh, "cinza1"); c.ell(fx, 40 - fh // 2 - 6, 16, 14, "cinza1")
-        c.rect(fx + 3, 40 - fh // 2 - 4, 10, 6, "creme0"); c.vl(fx + 15, 40 - fh // 2, fh, "cinza0")
-    c.line(40, 60, 120, 78, "tijolo0", 2)
+    m = gerado("velho_mao.png"); m = m.resize((m.width * 2, m.height * 2), Image.NEAREST)
+    c.img.alpha_composite(m, (0, 0)); c.px_ = c.img.load()
     return c
 
 def cu_lanterna():

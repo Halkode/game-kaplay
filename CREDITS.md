@@ -11,8 +11,15 @@
   desenhados por código em `tools/arte/infancia.py`, feitos para este projeto.
 - **Tela inicial (céu estrelado, casa, cabana) e foto da introdução:** desenhados por
   código em `tools/arte/menu.py`, feitos para este projeto.
-  Nenhuma imagem do PixelLab entra nesse capítulo.
-- Nenhum pacote de arte de terceiros foi baixado.
+- **Velho (rosto do close-up, mão e corpo no quintal):** gerados no PixelLab
+  (https://pixellab.ai/termsofservice) com a paleta do jogo, guardados em
+  `tools/arte/gerado/`. Para trocar, basta substituir o arquivo e rodar o script.
+- **Texturas em `src/assets/textures/` (Texture.zip):** enviadas pelo Rafael em
+  17/12/2026. Origem e licença ainda a confirmar; usadas como desenho de fundo na
+  casca da árvore (Tile10), na copa (Tile13), nas tábuas da cabana (Tile_20), na
+  base de pedra (stonewallmoss2), na grama (Tile_2) e na trilha (tile_5), sempre
+  com as cores trazidas para a paleta do jogo. Se a licença não permitir, é só
+  trocar os arquivos da pasta.
 
 ## Fontes
 - **Jersey 10** — The Soft Type Project Authors, SIL Open Font License 1.1

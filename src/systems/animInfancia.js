@@ -109,12 +109,16 @@ export function animTv(k, visual, { entity, state }) {
 // ── Quintal ──────────────────────────────────────────────────────────────────
 
 export function animArvore(k, visual, { entity, root }) {
-    // copa balança pelo pé; o balanço vazio vai e volta sozinho; folhas caem
-    const balanco = filho(k, visual, entity, [k.sprite("anim.balanco"), k.anchor("top"), k.rotate(0)], 185, 110);
+    // o tronco fica parado; a copa (outra camada) mexe de pixel em pixel com o
+    // vento, o balanço vazio vai e volta sozinho, e folhas caem
+    const balanco = filho(k, visual, entity, [k.sprite("anim.balanco"), k.anchor("top"), k.rotate(0)], 185, 176);
+    const copa = filho(k, visual, entity, [k.sprite("anim.arvore.copa")], 0, 0);
+    const copaX = copa.pos.x, copaY = copa.pos.y;
     visual.onUpdate(() => {
         const t = k.time();
-        visual.baseAngle = 0.5 * Math.sin(t * 0.9) + 0.25 * Math.sin(t * 2.3);
-        balanco.angle = 7 * Math.sin(t * 1.25) - visual.baseAngle;
+        balanco.angle = 7 * Math.sin(t * 1.25);
+        copa.pos.x = copaX + Math.round(1.3 * Math.sin(t * 0.9) + 0.6 * Math.sin(t * 2.3));
+        copa.pos.y = copaY + Math.round(0.6 * Math.sin(t * 1.7 + 1));
     });
     let proxima = k.time() + k.rand(0.5, 2);
     root.onUpdate(() => {
@@ -139,16 +143,34 @@ export function animArvore(k, visual, { entity, root }) {
     });
 }
 
-export function animCabana(k, visual) {
-    // a cabana respira: estica e encolhe devagar, e às vezes "puxa o ar"
+export function animCabana(k, visual, { entity, root, state }) {
+    // a cabana "respira" pela fresta da porta: o escuro lá dentro cresce e some
+    // devagar, e às vezes ela puxa o ar e cai poeira do telhado
     let puxao = -99;
+    const escuro = state === "aberta" ? null
+        : filho(k, visual, entity, [k.sprite("anim.cabana.escuro"), k.opacity(0.5)], 86, 106);
     visual.onUpdate(() => {
         const t = k.time();
-        if (Math.random() < k.dt() / 9) puxao = t;
+        if (Math.random() < k.dt() / 9) {
+            puxao = t;
+            for (let i = 0; i < 6; i++) poeira();
+        }
         const p = t - puxao < 1.2 ? Math.sin(((t - puxao) / 1.2) * Math.PI) : 0;
-        const r = 0.012 * Math.sin(t * 1.1) + 0.02 * p;
-        visual.baseScale = k.vec2(1 - r * 0.4, 1 + r);
+        if (escuro) escuro.opacity = 0.35 + 0.35 * (0.5 + 0.5 * Math.sin(t * 1.1)) + 0.3 * p;
     });
+    function poeira() {
+        const g = root.add([
+            k.rect(1, 1), k.pos(Math.round(k.rand(20, 200)), Math.round(k.rand(84, 96))),
+            k.color(k.Color.fromHex(k.choose(["#a8724a", "#8a5a3a", "#c0bcc2"]))), k.opacity(1), k.z(5), "visual",
+        ]);
+        const chao = entity.h - k.rand(10, 30), vel = k.rand(14, 26);
+        let y = g.pos.y;
+        g.onUpdate(() => {
+            y += vel * k.dt();
+            g.pos.y = Math.round(y);
+            if (y >= chao) { g.opacity -= k.dt() * 1.5; if (g.opacity <= 0) g.destroy(); }
+        });
+    }
 }
 
 export function animVelho(k, visual) {
