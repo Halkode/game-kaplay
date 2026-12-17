@@ -26,7 +26,7 @@ export const quartoUm = {
                 Examinar: [
                     ["Porta", "Uma porta de madeira. A tinta está descascando nas bordas."],
                     ["Porta", "Há arranhões na madeira, como se alguém já tivesse tentado forçá-la por dentro."],
-                    ["Fechadura", "É uma fechadura antiga. Não consigo ver o outro lado pelo buraco da chave, está muito escuro."],
+                    ["Fechadura", "É uma fechadura antiga. Pelo buraco da chave você não vê nada. Só escuro."],
                 ],
                 async Usar(ctx) {
                     if (ctx.state === "destrancada") return ctx.exit();
@@ -34,39 +34,39 @@ export const quartoUm = {
                     if (ctx.has("chave_velha")) {
                         ctx.setState("destrancada");
                         return [
-                            ["Chave Velha", "Nem acredito que vou conseguir. Estou tremendo?"],
-                            ["Chave Velha", "Um clique seco. A fechadura cede."],
-                            ["Porta", "A porta está destrancada. Você pode sair agora."],
+                            ["Chave velha", "A chave entra com dificuldade. Suas mãos estão tremendo."],
+                            ["Chave velha", "Um clique seco. A fechadura cede."],
+                            ["Porta", "Destrancada. Agora é só sair."],
                         ];
                     }
 
                     const msgs = [
-                        "Hum, a maçaneta não gira.",
-                        "*Você empurra com o ombro* A porta não cede. Isso doeu.",
-                        "Ainda trancada...",
-                        "Parece que isso não vai funcionar.",
+                        "A maçaneta não gira.",
+                        "Você empurra com o ombro. A porta não cede, e o ombro reclama.",
+                        "Continua trancada.",
+                        "Forçar não vai resolver. Deve haver uma chave em algum lugar.",
                     ];
                     const tries = ctx.count();
                     const msg = msgs[Math.min(tries - 1, msgs.length - 1)];
 
                     if (tries === 2) {
                         ctx.advance(10);
-                        const choice = await ctx.choose("Porta Trancada",
-                            "Você está cansado. Continuar forçando a porta só vai piorar as coisas.",
-                            { keep: "Continuar", give_up: "Desistir por enquanto" });
+                        const choice = await ctx.choose("Porta",
+                            "Seu braço já dói. Continuar forçando pode machucar de verdade.",
+                            { keep: "Forçar de novo", give_up: "Parar por enquanto" });
                         if (choice === "keep") {
                             ctx.advance(10);
                             ctx.injure("rightArm", 5, "bruise");
-                            return ctx.say("Determinação", msg);
+                            return ctx.say("Porta", "Você joga o peso contra a porta mais uma vez. Nada, só um hematoma novo.");
                         }
                         ctx.resetCount();
-                        return ctx.say("Sabedoria", "Você respira fundo e se afasta da porta. Talvez haja outro caminho.");
+                        return ctx.say("Porta", "Você respira fundo e se afasta. Talvez exista outro jeito.");
                     }
                     if (tries >= 3) {
                         ctx.advance(15);
                         ctx.resetCount();
                     }
-                    return ctx.say("Trancada", msg);
+                    return ctx.say("Porta", msg);
                 },
             },
         },
@@ -83,22 +83,22 @@ export const quartoUm = {
             actions: ["Examinar", "Abrir"],
             on: {
                 Examinar: [
-                    ["Janela", "Uma janela de guilhotina. O vidro embaçado mostra uma noite sem lua."],
-                    ["Janela", "Do lado de fora, o telhado do andar inferior. Parece sólido, mas arriscado."],
+                    ["Janela", "Uma janela de guilhotina. Pelo vidro embaçado, uma noite sem lua."],
+                    ["Janela", "Lá embaixo fica o telhado do primeiro andar. Parece firme, mas é longe."],
                 ],
                 async Abrir(ctx) {
                     ctx.setState("aberta");
                     await ctx.say("Você empurra a janela. Ela range, mas abre. Uma brisa fria corta o quarto.");
-                    const choice = await ctx.choose("Decisão",
-                        "O telhado está ali, a três metros abaixo. Parece perigoso, mas é uma saída...",
-                        { jump: "Pular", close: "Desistir" });
+                    const choice = await ctx.choose("Janela",
+                        "O telhado está três metros abaixo. Pular pode machucar, mas é uma saída.",
+                        { jump: "Pular", close: "Fechar a janela" });
                     if (choice === "jump") {
                         ctx.leave();
                         playWindowJumpSequence(ctx.k, {});
                         return;
                     }
                     ctx.setState("fechada");
-                    return ctx.say("Recuo", "Você recua. É melhor deixar essa saída para depois.");
+                    return ctx.say("Janela", "Você fecha a janela. Essa saída pode esperar.");
                 },
             },
         },
@@ -109,20 +109,20 @@ export const quartoUm = {
             actions: ["Examinar", "Usar"],
             on: {
                 Examinar: [
-                    ["Escrivaninha", "Uma escrivaninha de carvalho. Gavetas sem maçaneta."],
-                    ["Escrivaninha", "Sobre a superfície: uma xícara de café gelado, um caderno aberto."],
-                    ["Caderno", "\"Dia 3. Eles continuam do lado de fora. Não vou abrir. A chave está na estante, atrás do marrom.\""],
+                    ["Escrivaninha", "Uma escrivaninha de carvalho. As gavetas não têm puxador."],
+                    ["Escrivaninha", "Em cima dela, uma xícara de café frio e um caderno aberto."],
+                    ["Caderno", "\"Dia 3. Eles continuam lá fora. Não vou abrir. Escondi a chave na estante, atrás de um dos livros.\""],
                     ["Caderno", "\"Dia 7. Se eu não sair antes do amanhecer, a janela é a única saída. Mas o telhado...\""],
                 ],
                 async Usar(ctx) {
-                    const choice = await ctx.choose("Gavetas",
-                        "As gavetas estão presas, sem maçaneta. Você pode tentar forçar ou deixar quieto.",
-                        { force: "Forçar", leave: "Deixar" });
+                    const choice = await ctx.choose("Escrivaninha",
+                        "As gavetas estão emperradas e não têm puxador.",
+                        { force: "Forçar as gavetas", leave: "Deixar quieto" });
                     if (choice === "force") {
                         ctx.advance(15);
-                        return ctx.say("Esforço", "Você tenta forçar. Lascas de madeira entram nas suas mãos. As gavetas não cedem.");
+                        return ctx.say("Escrivaninha", "Você puxa com força. Lascas de madeira entram nos seus dedos, e as gavetas não saem do lugar.");
                     }
-                    return ctx.say("Prudência", "Você deixa a escrivaninha em paz. Já há segredos suficientes para descobrir.");
+                    return ctx.say("Escrivaninha", "Você deixa a escrivaninha como está.");
                 },
             },
         },
@@ -133,11 +133,11 @@ export const quartoUm = {
             actions: ["Examinar", "Pegar"],
             on: {
                 Examinar: [
-                    ["Quadro", "Uma pintura a óleo. Um quarto escuro, este quarto, visto de fora da janela."],
+                    ["Quadro", "Uma pintura a óleo. Mostra um quarto escuro visto de fora, pela janela. É este quarto."],
                     ["Quadro", "A data no canto inferior: 1987. Alguém conhecia este lugar antes de você."],
-                    ["Detalhe", "No verso, colado ao quadro, um bilhete: \"Quando a porta não abre, a janela canta.\""],
+                    ["Verso do quadro", "Colado atrás, um bilhete: \"Quando a porta não abre, a janela canta.\""],
                 ],
-                Pegar: (ctx) => ctx.pickUp("quadro_quarto", "Você retira o quadro da parede e guarda. Pesado para ser apenas uma lembrança."),
+                Pegar: (ctx) => ctx.pickUp("quadro_quarto", "Você tira o quadro da parede e leva com você. É pesado demais para ser só uma lembrança."),
             },
         },
         {
@@ -149,11 +149,11 @@ export const quartoUm = {
                 Examinar: [
                     ["Cama", "Uma cama de solteiro. Os lençóis estão revirados. Alguém dormiu aqui recentemente."],
                     ["Cama", "Sob o travesseiro, você encontra uma fotografia."],
-                    ["Foto", "Duas pessoas em frente a este mesmo prédio. No verso: \"Eles saberão o que fazer.\""],
+                    ["Fotografia", "Duas pessoas na frente desta mesma casa. No verso: \"Eles saberão o que fazer.\""],
                 ],
                 Usar(ctx) {
                     ctx.advance(30);
-                    return "Você deita por um momento. O cansaço pesa. Trinta minutos se passam antes de você perceber.";
+                    return "Você deita só por um momento. Quando abre os olhos, meia hora já passou.";
                 },
             },
         },
@@ -165,17 +165,17 @@ export const quartoUm = {
             on: {
                 async Examinar(ctx) {
                     const tries = ctx.count();
-                    if (tries === 1) return "Você se olha. O rosto que devolve o olhar parece mais velho do que lembra.";
-                    if (tries === 2) return "Você olha de novo. Dessa vez, por uma fração de segundo, outra figura aparece atrás de você.";
+                    if (tries === 1) return "Você se olha. O rosto no espelho parece mais velho do que você lembrava.";
+                    if (tries === 2) return "Você olha de novo. Por um instante, alguém aparece atrás de você no reflexo.";
 
-                    const choice = await ctx.choose("Reflexo",
-                        "A figura no espelho não é você. Ela é... mais velha. Mais cansada.",
-                        { face: "Encarar", ignore: "Olhar para outro lugar" });
+                    const choice = await ctx.choose("Espelho",
+                        "A figura no espelho não é você. É mais velha. Mais cansada.",
+                        { face: "Encarar", ignore: "Desviar o olhar" });
                     if (choice === "face") {
                         ctx.advance(20);
-                        return ctx.say("Verdade", "Você encarou. Por um momento, o reflexo sorriu. Era seu sorriso? Você não tinha certeza.");
+                        return ctx.say("Espelho", "Você encara. O reflexo sorri. Parece o seu sorriso, mas você não sorriu.");
                     }
-                    return ctx.say("Negação", "Você desvia o olhar. Às vezes, ignorância é mais segura que verdade.");
+                    return ctx.say("Espelho", "Você desvia o olhar e não volta a olhar.");
                 },
             },
         },
@@ -189,10 +189,10 @@ export const quartoUm = {
                 Examinar: (ctx) => ctx.goTo("bookshelf"),
                 async Usar(ctx) {
                     const choice = await ctx.choose("Estante",
-                        "Os livros parecem antigos. Você quer examinar cada um deles ou prefere deixar em paz?",
-                        { examine: "Examinar", leave: "Deixar" });
+                        "Livros antigos, cobertos de pó. Alguns parecem fora do lugar.",
+                        { examine: "Mexer nos livros", leave: "Deixar" });
                     if (choice === "examine") return ctx.goTo("bookshelf");
-                    return "Você deixa os livros em paz. Alguns segredos são melhores intocados.";
+                    return "Você deixa os livros onde estão.";
                 },
             },
         },

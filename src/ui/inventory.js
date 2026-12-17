@@ -1,3 +1,4 @@
+import { UI_W, UI_H } from "./../config/game.js";
 import { gameState } from "../core/state.js";
 import { ITEMS, itemName } from "../data/items.js";
 import { resolveSprite } from "../assets/loader.js";
@@ -12,7 +13,7 @@ const ROWS = 5;
 export function showInventoryPanel(k) {
     const panel = k.add([
         k.rect(210, 140, { radius: 4 }),
-        k.pos(k.center()),
+        k.pos(k.vec2(UI_W / 2, UI_H / 2)),
         k.anchor("center"),
         k.color(20, 20, 40),
         k.outline(2, k.Color.fromHex("#ffffff")),

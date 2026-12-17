@@ -1,3 +1,4 @@
+import { UI_W, UI_H } from "./../config/game.js";
 /**
  * Sistema de cutscenes cinemáticas.
  * Gerencia sequências de eventos, diálogos, animações e transições.
@@ -8,6 +9,7 @@ import { showDialog, showDialogChain } from "../ui/dialog.js";
 import { flashScreen, shakeCamera } from "./animations.js";
 import { injurePart, getInjurySummary } from "./injuries.js";
 import { resolveSprite } from "../assets/loader.js";
+import { advanceTime } from "./timeAndLight.js";
 
 /**
  * Sequência cinemática: Pulo pela janela
@@ -25,8 +27,8 @@ export function playWindowJumpSequence(k, stateContext) {
 
     showDialog(
         k,
-        "Aproximação",
-        "Você caminha lentamente até a janela. Cada passo ecoa no quarto vazio. A noite lá fora parece esperar.",
+        "Janela",
+        "Você vai até a janela devagar. O assoalho range a cada passo. Lá fora, só escuro.",
         () => {
             stateContext.inDialog = false;
 
@@ -58,7 +60,7 @@ export function playWindowJumpSequence(k, stateContext) {
  */
 function _createWindowOverlay(k) {
     const overlay = k.add([
-        k.rect(k.width(), k.height()),
+        k.rect(UI_W, UI_H),
         k.pos(0, 0),
         k.fixed(),
         k.color(0, 0, 0),
@@ -71,7 +73,7 @@ function _createWindowOverlay(k) {
     // no tamanho nativo, causando overflow massivo no canvas de 240×160.
     const sprite = resolveSprite("cena_janela", "fechada");
     const windowSprite = sprite
-        ? overlay.add([k.sprite(sprite, { width: k.width(), height: k.height() }), k.pos(0, 0), k.fixed()])
+        ? overlay.add([k.sprite(sprite, { width: UI_W, height: UI_H }), k.pos(0, 0), k.fixed()])
         : null;
 
     // Armazenar referência para animação
@@ -94,9 +96,9 @@ function _animateWindowOpening(k, windowOverlay, stateContext) {
     showDialogChain(
         k,
         [
-            { title: "Resolve", content: "Não há mais tempo para hesitar. A janela é a saída." },
-            { title: "Ação", content: "Você empurra o caixilho. Ele cede com um rangido." },
-            { title: "Vento", content: "Uma brisa fria invade o quarto. Está feito. Agora..." },
+            { title: "Janela", content: "Não dá mais para esperar. Se a porta não abre, sai por aqui." },
+            { title: "Janela", content: "Você força o trinco. As duas folhas se abrem para fora, rangendo." },
+            { title: "Janela", content: "Um vento gelado entra no quarto. A janela está aberta." },
         ],
         () => {
             stateContext.inDialog = false;
@@ -108,13 +110,13 @@ function _animateWindowOpening(k, windowOverlay, stateContext) {
             if (windowOverlay.exists() && openSprite) {
                 if (windowOverlay.windowSprite?.exists()) k.destroy(windowOverlay.windowSprite);
                 windowOverlay.windowSprite = windowOverlay.add([
-                    k.sprite(openSprite, { width: k.width(), height: k.height() }),
+                    k.sprite(openSprite, { width: UI_W, height: UI_H }),
                     k.pos(0, 0),
                     k.fixed(),
                 ]);
             }
 
-            k.wait(1.2, () => {
+            k.wait(2, () => {
                 // Destruir completamente o overlay ANTES de fazer fadeOut
                 if (windowOverlay.exists()) {
                     k.destroy(windowOverlay);
@@ -135,7 +137,7 @@ function _animateWindowOpening(k, windowOverlay, stateContext) {
 function _playWindowJumpFadeOut(k, stateContext) {
 
     const fadeOverlay = k.add([
-        k.rect(k.width(), k.height()),
+        k.rect(UI_W, UI_H),
         k.pos(0, 0),
         k.fixed(),
         k.color(0, 0, 0),
@@ -153,14 +155,14 @@ function _playWindowJumpFadeOut(k, stateContext) {
         const impactSequence = [
             {
                 title: "Queda",
-                content: "Você salta. O ar gelado corta seu rosto. Por um momento, sente liberdade.",
+                content: "Você pula. O ar frio bate no rosto e, por um segundo, você se sente livre.",
                 onShow: () => {
                     // Sem dano durante queda
                 }
             },
             {
-                title: "Impacto",
-                content: "Seu pé bate em algo sólido — o telhado inferior.",
+                title: "Telhado",
+                content: "Seus pés batem no telhado de baixo, com força.",
                 onShow: () => {
                     injurePart("rightLeg", 45, "fracture", { force: true, showDialog: false });
                     injurePart("leftLeg", 35, "sprain", { force: true, showDialog: false });
@@ -169,8 +171,8 @@ function _playWindowJumpFadeOut(k, stateContext) {
                 }
             },
             {
-                title: "Desastre",
-                content: "Mas o impacto é forte demais. Telhas antigas cedem sob seu peso.",
+                title: "Telhado",
+                content: "As telhas velhas não aguentam. Elas quebram sob o seu peso.",
                 onShow: () => {
                     injurePart("torso", 40, "laceration", { force: true, showDialog: false });
                     injurePart("leftArm", 25, "bruise", { force: true, showDialog: false });
@@ -179,8 +181,8 @@ function _playWindowJumpFadeOut(k, stateContext) {
                 }
             },
             {
-                title: "Dor",
-                content: "Você escorrega. Seus dedos arranhão a madeira podre enquanto cai.",
+                title: "Telhado",
+                content: "Você escorrega. Seus dedos arranham a madeira podre, mas não seguram nada.",
                 onShow: () => {
                     injurePart("head", 30, "laceration", { force: true, showDialog: false });
                     injurePart("rightArm", 20, "laceration", { force: true, showDialog: false });
@@ -198,6 +200,18 @@ function _playWindowJumpFadeOut(k, stateContext) {
     });
 }
 
+/** "Perna direita: Fratura" -> "uma fratura na perna direita" */
+function _joinPt(list) {
+    return list.length < 2 ? list.join("") : `${list.slice(0, -1).join(", ")} e ${list[list.length - 1]}`;
+}
+
+function _injuryPhrase(line) {
+    const [part, wound] = line.split(": ").map((t) => t.toLowerCase());
+    const prep = /^(tórax|braço)/.test(part) ? "no" : "na";
+    const art = /^(fratura|torção)/.test(wound) ? "uma" : "um";
+    return `${art} ${wound} ${prep} ${part}`;
+}
+
 /**
  * Continuação: diálogo de despertar com a tela ainda preta, depois vai para a cozinha.
  * O fadeOverlay da etapa anterior ainda existe com opacidade 1 — não criamos outro.
@@ -206,15 +220,17 @@ function _playWindowJumpFadeOut(k, stateContext) {
 function _playWindowJumpFadeIn(k, stateContext) {
     stateContext.inDialog = true;
 
+    // Você ficou desacordado um tempo: o relógio anda (e os ferimentos também).
+    advanceTime(20);
     const injuries = getInjurySummary();
     const injuryText = injuries.length > 0
-        ? `Seu corpo dói em vários lugares:\n${injuries.join("\n")}`
-        : "Você conseguiu de alguma forma sair ileso.";
+        ? `Você sente ${_joinPt(injuries.map(_injuryPhrase))}.`
+        : "Por algum milagre, você não se machucou.";
 
     showDialog(
         k,
-        "Despertar",
-        `Você acorda em um piso frio. A cozinha do andar inferior...\n\n${injuryText}`,
+        "Cozinha",
+        `Você acorda no chão frio da cozinha, no andar de baixo. Não sabe quanto tempo ficou apagado.\n\n${injuryText}`,
         () => {
             stateContext.inDialog = false;
             gameState.pendingDialog = null;

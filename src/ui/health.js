@@ -1,3 +1,4 @@
+import { UI_W, UI_H } from "./../config/game.js";
 import { gameState } from "../core/state.js";
 import { getSeverityLevel, getInjurySummary } from "../systems/injuries.js";
 import { skin } from "./skin.js";
@@ -17,7 +18,7 @@ export function showHealthPanel(k) {
     // ── PAINEL PRINCIPAL ──
     const panel = k.add([
         k.rect(220, 130, { radius: 4 }),
-        k.pos(k.center().x, k.center().y),
+        k.pos((UI_W / 2), (UI_H / 2)),
         k.anchor("center"),
         k.color(20, 20, 24),
         k.outline(1, k.Color.fromHex("#555566")),

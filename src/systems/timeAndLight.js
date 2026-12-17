@@ -1,3 +1,4 @@
+import { UI_W, UI_H } from "./../config/game.js";
 // Controla o horário interno e a iluminação dinâmica do cenário.
 // Horário inicial: 22:30 (START_TIME em core/state.js).
 // A escuridão é modulada pela hora e pelo estado das luzes do quarto.
@@ -8,7 +9,7 @@ import { updateInjuries } from "./injuries.js";
 // ── Constantes ────────────────────────────────────────────────────────────────
 const DARK_START = 1140; // 19:00 — começa a escurecer
 const DARK_FULL = 1260; // 21:00 — escuridão máxima já atingida
-const MAX_DARKNESS = 0.58; // opacidade máxima da película escura (0–1)
+const MAX_DARKNESS = 0.4; // opacidade máxima da película; a arte nova já é noturna
 
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -30,7 +31,6 @@ export function getFormattedTime() {
  * Leva em consideração:
  *  – a hora do dia (noite = mais escuro)
  *  – se o interruptor da room ATUAL está ligado
- *  – se o jogador tem uma lanterna
  * 
  * @param {string} roomName — nome da room para consultar estado de luz
  */
@@ -59,11 +59,6 @@ export function getLightingOpacity(roomName = null) {
         darkness -= 0.60;
     }
 
-    // ── Abatimento por lanterna no inventário ─────────────────────────────────
-    if (gameState.hasItem("lanterna")) {
-        darkness -= 0.25;
-    }
-
     // Clamp: nunca negativo, nunca opaco absoluto (para sprites sempre visíveis)
     return Math.max(0, Math.min(darkness, 0.92));
 }
@@ -78,7 +73,7 @@ export function getLightingOpacity(roomName = null) {
  */
 export function setupLighting(k, roomName = null) {
     const darkScreen = k.add([
-        k.rect(k.width(), k.height()),
+        k.rect(UI_W, UI_H),
         k.pos(0, 0),
         k.fixed(),
         k.color(6, 6, 18),       // azul-marinho escuro, não preto puro — mais atmosférico

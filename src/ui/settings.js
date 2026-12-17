@@ -1,3 +1,4 @@
+import { UI_W, UI_H } from "./../config/game.js";
 import { gameState, resetGameState } from "../core/state.js";
 import { skin } from "./skin.js";
 
@@ -9,7 +10,7 @@ export function showSettingsPanel(k) {
     // Fundo do Modal
     const panel = k.add([
         k.rect(w, h, { radius: 8 }),
-        k.pos(k.center().x, k.center().y),
+        k.pos((UI_W / 2), (UI_H / 2)),
         k.anchor("center"),
         k.color(30, 30, 35),
         k.outline(3, k.Color.fromHex("#a07850")),

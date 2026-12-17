@@ -1,15 +1,22 @@
+import { UI_W, UI_H, UI_SCALE } from "../config/game.js";
 // Tela de créditos exibida ao alcançar um final.
 // Mostra qual final foi alcançado, um resumo narrativo e botão para recomeçar.
 
 import { gameState, resetGameState } from "../core/state.js";
-import { ENDINGS, DEFAULT_ENDING } from "../data/endings.js";
+import { ENDINGS, DEFAULT_ENDING, EVIDENCE, countEvidence } from "../data/endings.js";
+import { col, FONT_BODY } from "../ui/theme.js";
+import { sfx, stopAmbience } from "../systems/sfx.js";
 
 export function creditsScene(k) {
     k.scene("credits", () => {
         k.setCursor("default");
+        stopAmbience();
 
-        const W = k.width();
-        const H = k.height();
+        // Telas cheias desenhadas em 320x180 e ampliadas 2x pela câmera.
+        const W = UI_W;
+        const H = UI_H;
+        k.setCamScale(UI_SCALE);
+        k.setCamPos(W / 2, H / 2);
         const ending = ENDINGS[gameState.ending] ?? ENDINGS[DEFAULT_ENDING];
 
         // ── Fundo ─────────────────────────────────────────────────────────────
@@ -33,6 +40,19 @@ export function creditsScene(k) {
             k.pos(10, 20),
             k.color(k.Color.fromHex(ending.color)),
             k.opacity(0.5),
+        ]);
+
+        // ── Provas encontradas (pequeno, no topo) ─────────────────────────────
+        const found = countEvidence(gameState);
+        const evidenceText = found === EVIDENCE.length
+            ? `Provas: ${found} de ${EVIDENCE.length}. A clínica D.M. não tem como negar.`
+            : `Provas encontradas: ${found} de ${EVIDENCE.length}`;
+        const evidenceObj = k.add([
+            k.text(evidenceText, { font: FONT_BODY, size: 10 }),
+            k.pos(W / 2, 11),
+            k.anchor("center"),
+            k.color(col(k, "textDim")),
+            k.opacity(0),
         ]);
 
         // ── TAG do final ──────────────────────────────────────────────────────
@@ -63,22 +83,28 @@ export function creditsScene(k) {
         ]);
 
         // ── Resumo narrativo (cada linha separada) ────────────────────────────
-        const summaryObjs = ending.summary.map((line, i) =>
-            k.add([
-                k.text(line, { size: 6, width: W - 30 }),
-                k.pos(W / 2, 70 + i * 10),
-                k.anchor("center"),
-                k.color(180, 175, 165),
+        // Cada linha é medida para a seguinte começar logo abaixo (sem sobrepor).
+        let y = 65;
+        const summaryObjs = ending.summary.map((line) => {
+            const opt = { font: FONT_BODY, size: 10, width: W - 30, align: "center", lineSpacing: 1 };
+            const obj = k.add([
+                k.text(line, opt),
+                k.pos(W / 2, y),
+                k.anchor("top"),
+                k.color(col(k, "text")),
                 k.opacity(0),
-            ])
-        );
+            ]);
+            // obj.height já considera a quebra de linha pela largura.
+            y += Math.max(11, Math.ceil(obj.height || 11)) + 2;
+            return obj;
+        });
 
         // ── Dica de outro final ───────────────────────────────────────────────
         const hintObj = k.add([
-            k.text(ending.hint, { size: 5 }),
-            k.pos(W / 2, H - 37),
-            k.anchor("center"),
-            k.color(100, 95, 85),
+            k.text(ending.hint, { font: FONT_BODY, size: 10, width: W - 20, align: "center" }),
+            k.pos(W / 2, Math.min(y + 4, H - 44)),
+            k.anchor("top"),
+            k.color(col(k, "textDim")),
             k.opacity(0),
         ]);
 
@@ -92,34 +118,37 @@ export function creditsScene(k) {
 
         // ── Botão Recomeçar ───────────────────────────────────────────────────
         const restartBtn = k.add([
-            k.rect(80, 14, { radius: 3 }),
-            k.pos(W / 2, H - 16),
+            k.rect(70, 15),
+            k.pos(W / 2, H - 14),
             k.anchor("center"),
-            k.color(k.Color.fromHex("#1e1a2e")),
+            k.color(col(k, "panel")),
             k.outline(1, k.Color.fromHex(ending.color)),
             k.area(),
             k.opacity(0),
         ]);
         restartBtn.add([
-            k.text("Recomeçar", { size: 6 }),
+            k.text("Recomeçar", { size: 10 }),
             k.anchor("center"),
+            k.pos(0, 1),
             k.color(k.Color.fromHex(ending.color)),
         ]);
         restartBtn.onHover(() => {
             k.setCursor("pointer");
-            restartBtn.color = k.Color.fromHex("#2e2848");
+            restartBtn.color = col(k, "panel2");
+            sfx.hover();
         });
         restartBtn.onHoverEnd(() => {
             k.setCursor("default");
-            restartBtn.color = k.Color.fromHex("#1e1a2e");
+            restartBtn.color = col(k, "panel");
         });
         restartBtn.onClick(() => {
+            sfx.click();
             resetGameState();
             k.go("menu");
         });
 
         // ── Animação de entrada em cascata ────────────────────────────────────
-        const allObjs = [tagObj, nameObj, divObj, ...summaryObjs, hintObj, restartBtn];
+        const allObjs = [evidenceObj, tagObj, nameObj, divObj, ...summaryObjs, hintObj, restartBtn];
 
         allObjs.forEach((obj, i) => {
             k.wait(0.2 + i * 0.12, () => {

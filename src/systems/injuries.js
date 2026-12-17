@@ -32,28 +32,28 @@ const BODY_PARTS = {
         painMultiplier: 1.2,
     },
     leftArm: {
-        name: "Braço Esquerdo",
+        name: "Braço esquerdo",
         maxHealth: 80,
         importance: "major",
         bleedRate: 0.3,
         painMultiplier: 1.0,
     },
     rightArm: {
-        name: "Braço Direito",
+        name: "Braço direito",
         maxHealth: 80,
         importance: "major",
         bleedRate: 0.3,
         painMultiplier: 1.0,
     },
     leftLeg: {
-        name: "Perna Esquerda",
+        name: "Perna esquerda",
         maxHealth: 100,
         importance: "major",
         bleedRate: 0.35,
         painMultiplier: 1.1,
     },
     rightLeg: {
-        name: "Perna Direita",
+        name: "Perna direita",
         maxHealth: 100,
         importance: "major",
         bleedRate: 0.35,
@@ -69,7 +69,7 @@ const INJURY_TYPES = {
         healsOver: 300,         // minutos
     },
     laceration: {
-        name: "Laceração",
+        name: "Corte",
         color: "#8b0000",
         severity: 0.6,
         healsOver: 600,
@@ -83,7 +83,7 @@ const INJURY_TYPES = {
         disablesMovement: true,
     },
     sprain: {
-        name: "Entorse",
+        name: "Torção",
         color: "#ffa500",
         severity: 0.5,
         healsOver: 450,
@@ -349,21 +349,21 @@ export function getInjuryDialogModifier(baseText) {
 
     // Modificar baseado em consciência
     if (consciousness === "blurred") {
-        modifier += " *Sua visão pisca*";
+        modifier += " Sua visão falha por um instante.";
     } else if (consciousness === "critical") {
-        modifier += " *Tudo fica escuro nas beiradas...*";
+        modifier += " As bordas da sua visão escurecem.";
     }
 
     // Modificar baseado em dor
     if (gameState.totalPain > 70) {
-        modifier += " *Você grita de dor*";
+        modifier += " A dor arranca um grito de você.";
     } else if (gameState.totalPain > 40) {
-        modifier += " *Você respira pesadamente*";
+        modifier += " Você respira com dificuldade.";
     }
 
     // Modificar baseado em sangramento
     if (gameState.bloodLoss > 200) {
-        modifier += " *Você sente tontura...*";
+        modifier += " Tudo gira um pouco.";
     }
 
     return baseText + modifier;

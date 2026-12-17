@@ -3,6 +3,7 @@
 
 import { fadeOutAndGo, fadeIn } from "../ui/transitions.js";
 import { resolveSprite } from "../assets/loader.js";
+import { FONT_TITLE } from "../ui/theme.js";
 
 export function quintalScene(k) {
     k.scene("quintal", () => {
@@ -15,11 +16,13 @@ export function quintalScene(k) {
         } else {
             k.add([k.rect(k.width(), k.height()), k.pos(0, 0), k.color(8, 14, 12)]);
         }
+        // Faixa escura embaixo para o texto não brigar com o desenho.
+        k.add([k.rect(k.width(), 24), k.pos(0, k.height() - 24), k.color(11, 10, 16), k.opacity(0.75)]);
         k.add([
-            k.text("Lá fora.", { size: 10 }),
-            k.pos(k.center()),
+            k.text("Lá fora.", { font: FONT_TITLE, size: 16 }),
+            k.pos(k.width() / 2, k.height() - 12),
             k.anchor("center"),
-            k.color(200, 210, 200),
+            k.color(220, 214, 196),
         ]);
         fadeIn(k, 0.8);
         k.wait(2, () => fadeOutAndGo(k, "credits", 2));

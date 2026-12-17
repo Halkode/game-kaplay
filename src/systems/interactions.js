@@ -18,7 +18,8 @@ import { advanceTime } from "./timeAndLight.js";
 import { injurePart } from "./injuries.js";
 import { flickerLight } from "./animations.js";
 import { fadeOutAndGo } from "../ui/transitions.js";
-import { itemName } from "../data/items.js";
+import { itemName, itemWithArticle } from "../data/items.js";
+import { sfx } from "./sfx.js";
 
 const OPEN_STATES = ["aberta", "aberto", "on", "destrancada"];
 
@@ -76,14 +77,15 @@ async function defaultInteraction(ctx, action) {
         return ctx.exit();
     }
     if (action === "Pegar" && entity.item) {
-        return ctx.pickUp(entity.item, `Você guarda ${itemName(entity.item)}.`);
+        return ctx.pickUp(entity.item, `Você guarda ${itemWithArticle(entity.item)}.`);
     }
     if (action === "Abrir" || action === "Fechar") {
         ctx.setState(action === "Abrir" ? "aberta" : "fechada");
+        sfx.door();
         return;
     }
     if (action === "Examinar") {
-        return ctx.say(`Você examina ${entity.label}. Nada de especial chama atenção agora.`);
+        return ctx.say("Nada de especial aqui.");
     }
     if (action === "Usar") {
         return ctx.say(`Você usa ${entity.label}. Nada de especial acontece.`);
@@ -124,6 +126,7 @@ function createContext(scene, entity) {
         give: (id) => gameState.addItem(id),
         take: (id) => gameState.removeItem(id),
         itemName,
+        itemWithArticle,
 
         // ── Narrativa ──
         flag: (name) => !!gameState.flags[name],
@@ -153,6 +156,9 @@ function createContext(scene, entity) {
             if (Array.isArray(result)) return ctx.chain(result);
         },
 
+        // ── Som ──
+        sfx,
+
         // ── Mundo ──
         advance: (minutes) => advanceTime(minutes),
         injure: (part, damage, type) => injurePart(part, damage, type, { force: true, showDialog: false }),
@@ -160,14 +166,16 @@ function createContext(scene, entity) {
         /** Coloca o item no inventário e tira o objeto do cenário. */
         async pickUp(itemId, text) {
             if (itemId) gameState.addItem(itemId);
+            sfx.pickup();
             if (!gameState.pickedUpItems.includes(key)) gameState.pickedUpItems.push(key);
             scene.removeEntity(entity.id);
-            if (text) await say(k, "INVENTÁRIO", text);
+            if (text) await say(k, "Inventário", text);
         },
 
         async toggleLight(on) {
             ctx.setState(on ? "on" : "off");
             gameState.setRoomLight(room.id, on);
+            sfx.switchLight();
             if (on) {
                 await new Promise((resolve) => flickerLight(k, true, resolve));
                 return ctx.say("Você liga o interruptor. A luz pisca uma vez e permanece acesa, cortando a escuridão.");
@@ -193,11 +201,13 @@ function createContext(scene, entity) {
             if (!exit?.to) return ctx.say("Nada acontece.");
 
             if (exit.requires && !gameState.hasItem(exit.requires)) {
-                return ctx.say(exit.lockedText || `Está trancado. Você precisa de ${itemName(exit.requires)}.`);
+                sfx.locked();
+                return ctx.say(exit.lockedText || `Está trancado. Falta ${itemWithArticle(exit.requires)}.`);
             }
 
             await ctx.say(exit.text || `Você atravessa ${entity.label} e segue para o próximo cômodo.`);
             if (exit.ending) gameState.ending = exit.ending;
+            sfx.door();
             if (exit.arrivalText) {
                 gameState.pendingDialog = { title: exit.arrivalTitle || entity.label, text: exit.arrivalText };
             }
