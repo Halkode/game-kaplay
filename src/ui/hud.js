@@ -1,3 +1,4 @@
+import { UI_W, UI_H } from "./../config/game.js";
 import { showInventoryPanel } from "./inventory.js";
 import { showSettingsPanel } from "./settings.js";
 import { showHealthPanel } from "./health.js";
@@ -18,7 +19,7 @@ export function setupHUD(k, stateContext) {
     
     // Fundo da barra superior
     k.add([
-        k.rect(240, 18),
+        k.rect(UI_W, 18),
         k.pos(0, 0),
         k.color(col(k, "ink")),
         k.opacity(0.88),
@@ -26,7 +27,7 @@ export function setupHUD(k, stateContext) {
         k.z(1000)
     ]);
     // Fio de latão embaixo da barra
-    k.add([k.rect(240, 1), k.pos(0, 18), k.color(col(k, "brass")), k.opacity(0.6), k.fixed(), k.z(1000)]);
+    k.add([k.rect(UI_W, 1), k.pos(0, 18), k.color(col(k, "brass")), k.opacity(0.6), k.fixed(), k.z(1000)]);
 
     // Botão do HUD: quadradinho escuro com ícone pixel; acende em latão no hover.
     const iconButton = (x, icon) => {
@@ -60,18 +61,19 @@ export function setupHUD(k, stateContext) {
     // TEXTO DO RELÓGIO MINIMALISTA - Centro
     const clockText = k.add([
         k.text(getFormattedTime(), { size: 10 }),
-        k.pos(120, 9), // Topo centro
+        k.pos(UI_W / 2, 9), // Topo centro
         k.anchor("center"),
         k.color(col(k, "text")),
         k.fixed(),
         k.z(1001), 
     ]);
+    // O ano faz parte da história: o relógio mostra a data do capítulo.
     k.onUpdate(() => {
-        clockText.text = getFormattedTime();
+        clockText.text = gameState.dateLabel ? `${gameState.dateLabel}  ${getFormattedTime()}` : getFormattedTime();
     });
 
     // BOTÃO DE SAÚDE (CORAÇÃO) - Direita
-    const healthBtn = iconButton(205, "coracao");
+    const healthBtn = iconButton(UI_W - 35, "coracao");
     healthBtn.onClick(() => {
         if (!stateContext.activeMenu && !stateContext.inDialog && !stateContext.inSettings) {
             const hPanel = showHealthPanel(k);
@@ -88,7 +90,7 @@ export function setupHUD(k, stateContext) {
     // BOTÃO DA MOCHILA (INVENTÁRIO) - Direita Extrema
     const bagBtn = k.add([
         k.sprite("ui_mochila", { width: 16, height: 16 }),
-        k.pos(226, 9), 
+        k.pos(UI_W - 14, 9),
         k.anchor("center"),
         k.fixed(),
         k.z(1001),
@@ -121,8 +123,8 @@ export function setupHUD(k, stateContext) {
     const drawScrollBtn = (dir) => {
         const w = 18;
         const h = 34;
-        const x = dir < 0 ? 2 : 240 - w - 2;
-        const y = 80 - h / 2 + 6;
+        const x = dir < 0 ? 2 : UI_W - w - 2;
+        const y = UI_H / 2 - h / 2 + 6;
         const btn = k.add([
             k.rect(w, h),
             k.pos(x, y),

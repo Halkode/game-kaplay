@@ -1,3 +1,4 @@
+import { UI_W, UI_H } from "./../config/game.js";
 /**
  * Sistema de cutscenes cinemáticas.
  * Gerencia sequências de eventos, diálogos, animações e transições.
@@ -59,7 +60,7 @@ export function playWindowJumpSequence(k, stateContext) {
  */
 function _createWindowOverlay(k) {
     const overlay = k.add([
-        k.rect(k.width(), k.height()),
+        k.rect(UI_W, UI_H),
         k.pos(0, 0),
         k.fixed(),
         k.color(0, 0, 0),
@@ -72,7 +73,7 @@ function _createWindowOverlay(k) {
     // no tamanho nativo, causando overflow massivo no canvas de 240×160.
     const sprite = resolveSprite("cena_janela", "fechada");
     const windowSprite = sprite
-        ? overlay.add([k.sprite(sprite, { width: k.width(), height: k.height() }), k.pos(0, 0), k.fixed()])
+        ? overlay.add([k.sprite(sprite, { width: UI_W, height: UI_H }), k.pos(0, 0), k.fixed()])
         : null;
 
     // Armazenar referência para animação
@@ -109,7 +110,7 @@ function _animateWindowOpening(k, windowOverlay, stateContext) {
             if (windowOverlay.exists() && openSprite) {
                 if (windowOverlay.windowSprite?.exists()) k.destroy(windowOverlay.windowSprite);
                 windowOverlay.windowSprite = windowOverlay.add([
-                    k.sprite(openSprite, { width: k.width(), height: k.height() }),
+                    k.sprite(openSprite, { width: UI_W, height: UI_H }),
                     k.pos(0, 0),
                     k.fixed(),
                 ]);
@@ -136,7 +137,7 @@ function _animateWindowOpening(k, windowOverlay, stateContext) {
 function _playWindowJumpFadeOut(k, stateContext) {
 
     const fadeOverlay = k.add([
-        k.rect(k.width(), k.height()),
+        k.rect(UI_W, UI_H),
         k.pos(0, 0),
         k.fixed(),
         k.color(0, 0, 0),

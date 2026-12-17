@@ -80,6 +80,13 @@ export const sfx = {
     locked() { noise({ dur: 0.08, vol: 0.2, filter: 2500, type: "bandpass" }); noise({ dur: 0.08, vol: 0.2, filter: 2500, type: "bandpass", delay: 0.11 }); },
     thud() { noise({ dur: 0.4, vol: 0.35, filter: 220 }); tone({ freq: 70, type: "sine", dur: 0.4, vol: 0.25, slide: -40 }); },
     scare() { tone({ freq: 140, type: "sawtooth", dur: 0.7, vol: 0.08, slide: 400 }); noise({ dur: 0.6, vol: 0.1, filter: 3000, type: "highpass" }); },
+    /** Risadinha de criança, abafada (vem de algum lugar da casa). */
+    giggle() {
+        [0, 0.11, 0.2, 0.31, 0.4].forEach((d, i) => tone({ freq: 620 + (i % 2) * 90 + Math.random() * 30, type: "triangle", dur: 0.07, vol: 0.05, slide: -120, delay: d }));
+    },
+    tick() { noise({ dur: 0.02, vol: 0.12, filter: 3000, type: "bandpass" }); },
+    // tique-taque baixinho do relógio da sala (alternando o tom)
+    relogio(taque) { noise({ dur: 0.018, vol: 0.05, filter: taque ? 2200 : 3200, type: "bandpass" }); },
     switchLight() { tone({ freq: 1400, type: "square", dur: 0.015, vol: 0.08 }); noise({ dur: 0.04, vol: 0.1, filter: 4000, type: "highpass" }); },
 };
 

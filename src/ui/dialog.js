@@ -1,3 +1,4 @@
+import { UI_W, UI_H } from "./../config/game.js";
 // Sistema de diálogos do jogo.
 //
 // Exports:
@@ -31,7 +32,7 @@ const PAUSES = { ".": 0.22, "!": 0.22, "?": 0.22, ",": 0.09, ";": 0.12, ":": 0.1
 // ── Utilitários internos ────────────────────────────────────────────────────
 
 function textWidth(k) {
-    return k.width() - MARGIN * 2 - PAD * 2;
+    return UI_W - MARGIN * 2 - PAD * 2;
 }
 
 function measure(k, txt) {
@@ -157,9 +158,9 @@ export function showDialog(k, title, content, onEnd, onShow) {
 
     function showPage(i) {
         const box = addPanel(k, {
-            w: k.width() - MARGIN * 2,
+            w: UI_W - MARGIN * 2,
             h: BOX_H,
-            pos: k.vec2(MARGIN, k.height() - BOX_H - MARGIN),
+            pos: k.vec2(MARGIN, UI_H - BOX_H - MARGIN),
             tags: ["dialog"],
         });
         popIn(k, box);
@@ -207,12 +208,12 @@ export function showChoiceDialog(k, title, content, choices, onChoice) {
     const ROW_H = 11;
     const textH = Math.ceil(measure(k, content));
     const h = PAD + textH + 4 + choices.length * ROW_H + PAD - 2;
-    const w = k.width() - MARGIN * 2;
+    const w = UI_W - MARGIN * 2;
 
     const box = addPanel(k, {
         w,
         h,
-        pos: k.vec2(MARGIN, k.height() - h - MARGIN),
+        pos: k.vec2(MARGIN, UI_H - h - MARGIN),
         tags: ["dialog", "choiceDialog"],
     });
     popIn(k, box);

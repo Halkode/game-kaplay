@@ -1,3 +1,4 @@
+import { UI_W, UI_H, UI_SCALE } from "../config/game.js";
 // Tela de créditos exibida ao alcançar um final.
 // Mostra qual final foi alcançado, um resumo narrativo e botão para recomeçar.
 
@@ -11,8 +12,11 @@ export function creditsScene(k) {
         k.setCursor("default");
         stopAmbience();
 
-        const W = k.width();
-        const H = k.height();
+        // Telas cheias desenhadas em 320x180 e ampliadas 2x pela câmera.
+        const W = UI_W;
+        const H = UI_H;
+        k.setCamScale(UI_SCALE);
+        k.setCamPos(W / 2, H / 2);
         const ending = ENDINGS[gameState.ending] ?? ENDINGS[DEFAULT_ENDING];
 
         // ── Fundo ─────────────────────────────────────────────────────────────
