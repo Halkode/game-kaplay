@@ -24,6 +24,11 @@ function audio() {
     return ctx;
 }
 
+/** Chamado dentro de um toque/clique real do navegador: celulares só liberam áudio assim. */
+export function unlockAudio() {
+    audio();
+}
+
 function tone({ freq = 440, type = "square", dur = 0.06, vol = 0.12, slide = 0, delay = 0 }) {
     const a = audio();
     if (!a) return;

@@ -139,7 +139,7 @@ export function menuScene(k) {
         });
 
         k.add([
-            k.text("Clique nos objetos para interagir", { font: FONT_BODY, size: 10 }),
+            k.text(navigator.maxTouchPoints > 0 ? "Toque nos objetos. Arraste para girar a sala." : "Clique nos objetos para interagir", { font: FONT_BODY, size: 10 }),
             k.pos(W / 2, H - 8),
             k.anchor("center"),
             k.color(col(k, "textDim")),

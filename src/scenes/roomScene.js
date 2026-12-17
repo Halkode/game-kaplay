@@ -240,6 +240,8 @@ export function registerRoomScene(k, roomDef) {
             window.__room = {
                 scene,
                 state: gameState,
+                nodes,
+                ui,
                 act(id, action) {
                     const node = nodes.get(id);
                     if (!node) return console.warn(`Entidade "${id}" não está na sala ${room.id}`);
@@ -302,19 +304,7 @@ export function registerRoomScene(k, roomDef) {
             }
         });
 
-        k.onClick(() => {
-            if (ui.activeMenu) {
-                if (!ui.activeMenu.isHovering()) {
-                    ui.activeMenu.destroy();
-                    ui.activeMenu = null;
-                    sfx.close();
-                }
-                return;
-            }
-            if (isBlocked()) return;
-            const hit = getEntityUnderMouse(k.mousePos());
-            if (!hit) return;
-
+        function openMenuAt(hit) {
             const sp = k.toScreen(hit.root.pos);
             const EDGE = 40;
             const mX = k.clamp(sp.x + hit.entity.w / 2, EDGE, k.width() - EDGE);
@@ -326,6 +316,46 @@ export function registerRoomScene(k, roomDef) {
                 ui.activeMenu = null;
                 runInteraction(scene, hit.entity, action);
             }, null, anchor);
+        }
+
+        // No modo Tela/Touch o menu abre ao SOLTAR o dedo, para dar tempo de
+        // saber se foi um toque ou um arrasto (arrastar gira a sala).
+        const touchMode = () => gameState.settings.controlMode !== "mouse";
+        const overHud = () => k.mousePos().y < 20 || k.get("navbtn").some((b) => !b.hidden && b.isHovering());
+        const DRAG_START = 6;   // pixels do jogo antes de um toque virar arrasto
+        let press = null;       // { x, camX, dragging }
+
+        k.onClick(() => {
+            if (ui.activeMenu) {
+                if (!ui.activeMenu.isHovering()) {
+                    ui.activeMenu.destroy();
+                    ui.activeMenu = null;
+                    sfx.close();
+                }
+                return;
+            }
+            if (isBlocked()) return;
+            if (touchMode()) {
+                press = overHud() ? null : { x: k.mousePos().x, camX, dragging: false };
+                return;
+            }
+            const hit = getEntityUnderMouse(k.mousePos());
+            if (hit) openMenuAt(hit);
+        });
+
+        k.onMouseMove(() => {
+            if (!press || !k.isMouseDown() || isBlocked()) return;
+            const dx = k.mousePos().x - press.x;
+            if (!press.dragging && Math.abs(dx) > DRAG_START) press.dragging = true;
+            if (press.dragging) camX = press.camX - dx;
+        });
+
+        k.onMouseRelease(() => {
+            const p = press;
+            press = null;
+            if (!p || p.dragging || isBlocked() || overHud()) return;
+            const hit = getEntityUnderMouse(k.mousePos());
+            if (hit) openMenuAt(hit);
         });
 
         // ── Câmera ──

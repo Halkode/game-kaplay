@@ -78,6 +78,7 @@ export function createRadialMenu(k, clickPos, availableActions, onAction, stateR
             k.fixed(),
             k.opacity(0),
             k.z(10006),
+            "actionPill",
         ]);
         const border = btn.add([k.rect(W - 2, PILL_H - 2), k.pos(1, 1), k.color(col(k, "brass")), k.opacity(0)]);
         const fill = btn.add([k.rect(W - 4, PILL_H - 4), k.pos(2, 2), k.color(col(k, "panel")), k.opacity(0)]);

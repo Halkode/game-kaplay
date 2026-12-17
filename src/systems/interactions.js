@@ -85,7 +85,7 @@ async function defaultInteraction(ctx, action) {
         return;
     }
     if (action === "Examinar") {
-        return ctx.say(`Você examina ${entity.label}. Nada de especial chama atenção agora.`);
+        return ctx.say("Nada de especial aqui.");
     }
     if (action === "Usar") {
         return ctx.say(`Você usa ${entity.label}. Nada de especial acontece.`);

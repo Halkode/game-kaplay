@@ -5,6 +5,7 @@ import { loadFonts, loadIcons, installPixelText } from "./ui/theme.js";
 import { VIEW_WIDTH, VIEW_HEIGHT, SCALE, START_SCENE } from "./config/game.js";
 import cursorUrl from "./assets/cursores/cursor.png?url";
 import pointerUrl from "./assets/cursores/pointer.png?url";
+import { unlockAudio } from "./systems/sfx.js";
 
 const k = kaplay({
     width: VIEW_WIDTH,
@@ -12,6 +13,9 @@ const k = kaplay({
     letterbox: true,
     crisp: true,
     scale: SCALE,
+    // No celular a tela tem mais pixels que o CSS mostra; desenhar na densidade
+    // real deixa o texto nítido.
+    pixelDensity: Math.min(window.devicePixelRatio || 1, 3),
     debug: import.meta.env.DEV, // F1 abre o inspetor só em desenvolvimento
 });
 
@@ -33,3 +37,24 @@ k.onLoad(() => {
     k.setCursor("default");
     k.go(START_SCENE);
 });
+
+// ── Celular ─────────────────────────────────────────────────────────────────
+// Tela cheia e paisagem só podem ser pedidas dentro de um toque de verdade
+// (o Kaplay trata os cliques no frame seguinte, fora do gesto), então isto
+// escuta o próprio navegador. Pede uma vez só; se o usuário sair da tela
+// cheia, o jogo continua normal.
+const isTouch = window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
+let askedFullscreen = false;
+window.addEventListener("pointerup", async () => {
+    unlockAudio();
+    if (!isTouch || askedFullscreen) return;
+    askedFullscreen = true;
+    try {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+            await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+        }
+        await screen.orientation?.lock?.("landscape");
+    } catch {
+        // Navegador ou página incorporada não permite: segue sem tela cheia.
+    }
+}, { passive: true });
