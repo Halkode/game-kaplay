@@ -3,6 +3,7 @@ import { loadAllSprites } from "./assets/loader.js";
 import { registerScenes } from "./scenes/registerScenes.js";
 import { loadFonts, loadIcons, installPixelText, installUiLayer } from "./ui/theme.js";
 import { VIEW_WIDTH, VIEW_HEIGHT, SCALE, START_SCENE } from "./config/game.js";
+import { gameState } from "./core/state.js";
 import cursorUrl from "./assets/cursores/cursor.png?url";
 import pointerUrl from "./assets/cursores/pointer.png?url";
 import { unlockAudio } from "./systems/sfx.js";
@@ -25,6 +26,10 @@ loadIcons(k);
 installPixelText(k); // todo k.text() passa a usar as fontes pixel do jogo
 installUiLayer(k);   // HUD e diálogos em 320x180, desenhados 2x por cima das salas 640x360
 registerScenes(k);
+if (import.meta.env.DEV) {
+    window.__k = k; // console: __k.go("sala")
+    window.__state = gameState; // usado por `npm run art:preview`
+}
 
 // Cursores customizados (URLs resolvidas pelo Vite, funcionam em qualquer subpasta)
 const CURSORS = {
