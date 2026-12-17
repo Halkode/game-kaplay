@@ -61,9 +61,11 @@ export const quintal1994 = {
             x: 640 + 390, y: 300, w: 110, h: 120,
             actions: ["Examinar", "Seguir"],
             on: {
-                Examinar: [
+                Examinar: (ctx) => [
                     ["Trilha", "Na terra da trilha tem pegadinhas pequenas, de tênis. Vão para a mata, não para a cabana."],
-                    ["Você", "Mas você viu o Oliver entrar na cabana. Viu, não viu?"],
+                    ["Você", ctx.flag("espiou_janela")
+                        ? "Mas eu vi o Oliver entrar na cabana... Vi, não vi?"
+                        : "Então de onde veio aquele barulho de porta?"],
                 ],
                 Seguir: "A mata é proibida. Lá depois das árvores tem a caverna, e a mamãe diz que a caverna come criança.",
             },

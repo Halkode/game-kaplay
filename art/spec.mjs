@@ -66,7 +66,19 @@ const chao = (name, w, h, prio, desc, extra = {}) => obj(name, w, h, prio, desc,
 const estado = (base, state, desc, extra = {}) => ({ name: `${base}.${state}`, base, state, kind: "estado", prio: "C", desc, ...extra });
 const item = (id, desc, extra = {}) => ({ name: `item.${id}`, kind: "item", w: 16, h: 16, prio: "B", desc, view: "item", ...extra });
 
+const detalhe = (name, w, h, desc, extra) => obj(name, w, h, "A", desc, {
+    folder: "infancia", palette: "infancia.hex", room: "quarto_menino", ...extra,
+});
+
 const LIST = [
+    // Ilustrações de exame e animações da abertura de 1994.
+    detalhe("closeup.oliver.retrato", 192, 192, "Oliver, red cap, freckles, 2x2 portrait sheet, blink and speech", { cheio: true }),
+    detalhe("closeup.oliver.corrida", 192, 192, "Oliver running away, navy jersey number 7, 4x3 sheet"),
+    detalhe("detalhe.bau.fechado", 96, 88, "worn red toy chest, peeling stickers, closed"),
+    detalhe("detalhe.bau.aberto", 96, 88, "same chest, open with dinosaur, ball and truck"),
+    detalhe("detalhe.item.lanterna", 120, 82, "ribbed vintage flashlight, red switch", { view: "item" }),
+    detalhe("detalhe.item.carrinho_oliver", 120, 82, "chipped red toy car", { view: "item" }),
+
     // Compartilhados
     obj("porta_madeira", 24, 52, "A", "plain dark wooden interior door with brass knob, closed", { room: "*", cheio: true }),
     obj("interruptor", 14, 14, "A", "old cream bakelite light switch plate, toggle down", { room: "*", adjust: { lightness: 0.8, chroma: 0.8 } }),
@@ -195,7 +207,7 @@ for (const a of LIST) {
         a.view = base.view;
         a.cheio = a.cheio ?? base.cheio;
     }
-    a.folder = FOLDER[a.kind];
+    a.folder ??= FOLDER[a.kind];
     a.view = a.view || (a.kind === "parede" ? "parede" : a.kind === "cena" ? "cena" : "ui");
     a.room = a.room || (a.kind === "item" ? null : a.name.split(".")[0]);
 }
