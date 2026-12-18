@@ -1,5 +1,6 @@
 // 1994 · Quintal. A cabana, a trilha para a mata, e o velho perto da cerca.
 
+import { examinar } from "../../../systems/examesInfancia.js";
 import { closeupVelhoVislumbre, finalCabana } from "../../../systems/infancia.js";
 import { animArvore, animCabana, animVelho, animVaral, ceuComNuvens } from "../../../systems/animInfancia.js";
 
@@ -11,7 +12,7 @@ export const quintal1994 = {
 
     entities: [
         {
-            id: "porta_casa", label: "Porta da casa", hotspot: true,
+            id: "porta_casa", label: "Porta da casa", hotspot: true, sprite: null,
             x: 224, y: 181, w: 88, h: 138,
             actions: ["Usar"],
             exit: { to: "sala_1994", text: "Você volta para dentro de casa." },
@@ -22,9 +23,9 @@ export const quintal1994 = {
             x: 532, y: 154, w: 180, h: 60,
             actions: ["Examinar"],
             on: {
-                Examinar: [
+                Examinar: (ctx) => examinar(ctx, "varal", [
                     ["Varal", "As roupas balançam. A camiseta azul do Oliver, a do número 7, ainda está molhada."],
-                ],
+                ]),
             },
         },
         {
@@ -34,10 +35,10 @@ export const quintal1994 = {
             initial: "fechada",
             actions: ["Examinar", "Entrar"],
             on: {
-                Examinar: [
+                Examinar: (ctx) => examinar(ctx, "cabana", [
                     ["Cabana", "A cabana velha do fundo do quintal. O papai diz que ela já estava aqui antes da casa."],
                     ["Cabana", "As tábuas estalam, mesmo sem vento. Parece que ela está respirando."],
-                ],
+                ]),
                 async Entrar(ctx) {
                     if (!ctx.has("lanterna_acesa")) {
                         return ctx.has("lanterna")
@@ -57,16 +58,16 @@ export const quintal1994 = {
             },
         },
         {
-            id: "trilha", label: "Trilha", hotspot: true,
+            id: "trilha", label: "Trilha", hotspot: true, sprite: null,
             x: 640 + 390, y: 300, w: 110, h: 120,
             actions: ["Examinar", "Seguir"],
             on: {
-                Examinar: (ctx) => [
+                Examinar: (ctx) => examinar(ctx, "trilha", [
                     ["Trilha", "Na terra da trilha tem pegadinhas pequenas, de tênis. Vão para a mata, não para a cabana."],
                     ["Você", ctx.flag("espiou_janela")
                         ? "Mas eu vi o Oliver entrar na cabana... Vi, não vi?"
                         : "Então de onde veio aquele barulho de porta?"],
-                ],
+                ]),
                 Seguir: "A mata é proibida. Lá depois das árvores tem a caverna, e a mamãe diz que a caverna come criança.",
             },
         },
@@ -90,7 +91,7 @@ export const quintal1994 = {
             anim: animArvore,
             x: 640 + 590, y: 196, w: 240, h: 330, z: 20,
             actions: ["Examinar"],
-            on: { Examinar: "O balanço que o papai pendurou na mangueira. Ainda está balançando um pouquinho, sem ninguém." },
+            on: { Examinar: (ctx) => examinar(ctx, "balanco", "O balanço que o papai pendurou na mangueira. Ainda está balançando um pouquinho, sem ninguém.") },
         },
     ],
 };

@@ -15,6 +15,25 @@ function filho(k, visual, entity, comps, x, y) {
 
 // ── Quarto ───────────────────────────────────────────────────────────────────
 
+// Partículas locais à ilustração ou ao móvel. Somem junto com o pai.
+export function poeira(k, pai, x, y, w, h) {
+    for (let i = 0; i < 10; i++) {
+        const px = k.rand(0, w);
+        const fase = k.rand(0, 1);
+        const ponto = pai.add([k.rect(1, 1), k.pos(0, 0), k.color(255, 225, 167), k.opacity(0)]);
+        ponto.onUpdate(() => {
+            const t = (k.time() * (0.07 + i * 0.004) + fase) % 1;
+            ponto.pos.x = Math.round(x + px + 3 * Math.sin(t * 9 + i));
+            ponto.pos.y = Math.round(y + h * t);
+            ponto.opacity = 0.72 * Math.sin(t * Math.PI);
+        });
+    }
+}
+
+export function animBeliche(k, visual) {
+    poeira(k, visual, -72, -217, 155, 155);
+}
+
 export function animCalendario(k, visual, { entity }) {
     // folha pendurada no prego: balança de leve, como se tivesse vento da janela
     visual.anchor = "top";
