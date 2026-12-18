@@ -70,7 +70,26 @@ const detalhe = (name, w, h, desc, extra) => obj(name, w, h, "A", desc, {
     folder: "infancia", palette: "infancia.hex", room: "quarto_menino", ...extra,
 });
 
+const casa = { folder: "infancia", palette: "casa1994.hex" };
+
 const LIST = [
+    // Os demais pontos clicáveis estão pintados na parede (sprite: null).
+    obj("quarto_menino.beliche", 200, 236, "A", "wooden bunk bed", casa),
+    obj("quarto_menino.calendario", 52, 68, "A", "March 1994 calendar", casa),
+    obj("quarto_menino.bau", 112, 84, "A", "toy chest", casa),
+    estado("quarto_menino.bau", "aberto", "open toy chest", casa),
+    obj("quarto_menino.guarda_roupa", 156, 240, "A", "wardrobe with mirror", casa),
+    estado("quarto_menino.guarda_roupa", "reflexo", "adult reflection", casa),
+    obj("sala_1994.relogio", 76, 248, "A", "grandfather clock", casa),
+    obj("sala_1994.sofa", 240, 112, "A", "green sofa", casa),
+    obj("sala_1994.tv", 132, 160, "A", "CRT television and VCR", casa),
+    estado("sala_1994.tv", "chiando", "television with static", casa),
+    obj("quintal_1994.varal", 180, 60, "A", "empty clothesline anchor for animated laundry", casa),
+    obj("quintal_1994.cabana", 232, 208, "A", "old wooden cabin", casa),
+    estado("quintal_1994.cabana", "aberta", "open cabin door", casa),
+    obj("quintal_1994.velho", 60, 136, "A", "old man in the yard", casa),
+    obj("quintal_1994.arvore", 240, 330, "A", "mango tree trunk", casa),
+
     // Ilustrações de exame e animações da abertura de 1994.
     detalhe("closeup.oliver.retrato", 192, 192, "Oliver, red cap, freckles, 2x2 portrait sheet, blink and speech", { cheio: true }),
     detalhe("closeup.oliver.corrida", 192, 192, "Oliver running away, navy jersey number 7, 4x3 sheet"),
@@ -78,6 +97,23 @@ const LIST = [
     detalhe("detalhe.bau.aberto", 96, 88, "same chest, open with dinosaur, ball and truck"),
     detalhe("detalhe.item.lanterna", 120, 82, "ribbed vintage flashlight, red switch", { view: "item" }),
     detalhe("detalhe.item.carrinho_oliver", 120, 82, "chipped red toy car", { view: "item" }),
+
+    detalhe("detalhe.beliche", 150, 96, "upper bunk with Oliver's one-eyed bear", { cheio: true, room: "quarto_menino" }),
+    detalhe("detalhe.cama", 150, 96, "lost sock under the lower bunk", { cheio: true, room: "quarto_menino" }),
+    detalhe("detalhe.espelho", 150, 96, "boy in rocket pajamas reflected in the wardrobe", { cheio: true, room: "quarto_menino" }),
+    detalhe("detalhe.espelho.adulto", 150, 96, "same mirror reflecting the boy as an adult", { cheio: true, room: "quarto_menino" }),
+    detalhe("detalhe.casacos", 150, 96, "open wardrobe with hanging coats", { cheio: true, room: "quarto_menino" }),
+    detalhe("detalhe.escada", 150, 96, "sunlit landing above the stairs", { cheio: true, room: "sala_1994" }),
+    detalhe("detalhe.sofa", 150, 96, "green sofa with a crochet doily", { cheio: true, room: "sala_1994" }),
+    detalhe("detalhe.tv", 150, 96, "CRT television and VHS tapes", { cheio: true, room: "sala_1994" }),
+    detalhe("detalhe.cozinha", 150, 96, "kitchen doorway and radio", { cheio: true, room: "sala_1994" }),
+    detalhe("detalhe.mae", 150, 96, "mother at the kitchen door", { cheio: true, room: "sala_1994" }),
+    detalhe("detalhe.janela.sala", 150, 96, "backyard seen through the downstairs window", { cheio: true, room: "sala_1994" }),
+    detalhe("detalhe.varal", 150, 96, "wet navy jersey with a seven", { cheio: true, room: "quintal_1994" }),
+    detalhe("detalhe.cabana", 150, 96, "rusty bolt on the cabin door", { cheio: true, room: "quintal_1994" }),
+    detalhe("detalhe.trilha", 150, 96, "small shoe prints leading into the woods", { cheio: true, room: "quintal_1994" }),
+    detalhe("detalhe.balanco", 150, 96, "mango branch above the grass, swing added at runtime", { cheio: true, room: "quintal_1994" }),
+    detalhe("detalhe.item.pilhas", 120, 82, "two copper top batteries", { view: "item", room: "sala_1994" }),
 
     // Compartilhados
     obj("porta_madeira", 24, 52, "A", "plain dark wooden interior door with brass knob, closed", { room: "*", cheio: true }),
@@ -174,7 +210,10 @@ const LIST = [
     item("telha_pontiaguda", "long pointed red clay tile shard"),
     item("perna_mesa", "wooden table leg"),
     item("faca_cozinha", "kitchen knife"),
-    item("lanterna", "small flashlight"),
+    item("lanterna", "small flashlight", casa),
+    item("lanterna_acesa", "lit flashlight", casa),
+    item("pilhas", "two small batteries", casa),
+    item("carrinho_oliver", "red toy car", casa),
 
     // Outras telas
     { name: "cena_janela.fechada", kind: "cena", w: 240, h: 160, prio: "A", view: "cena", desc: "close-up of a closed sash window at night from inside" },

@@ -7,8 +7,9 @@
   com a paleta do jogo e ajustados em `tools/arte/cenas.py`. Originais em
   `tools/arte/fontes/`. Uso conforme os termos do PixelLab
   (https://pixellab.ai/termsofservice).
-- **Capítulo da infância (casa de 1994, quintal, cabana e todos os close-ups):**
-  desenhados por código em `tools/arte/infancia.py`, feitos para este projeto.
+- A casa de 1994, o quintal e a cabana usam a arte de `tools/arte/infancia.py`.
+- As novas ilustrações de exame de 1994 foram geradas com o ChatGPT a partir
+  das referências do projeto e convertidas para a paleta de `art/infancia.hex`.
 - **Tela inicial (céu estrelado, casa, cabana) e foto da introdução:** desenhados por
   código em `tools/arte/menu.py`, feitos para este projeto.
 - **Velho (rosto do close-up, mão e corpo no quintal):** gerados no PixelLab

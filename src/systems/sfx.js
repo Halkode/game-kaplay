@@ -80,6 +80,17 @@ export const sfx = {
         tone({ freq: 135, type: "sine", slide: -60, dur: 0.13, vol: 0.18 * intensidade, delay });
         noise({ filter: 850, dur: 0.09, vol: 0.24 * intensidade, delay });
     },
+    madeira() {
+        noise({ dur: 0.45, filter: 640, vol: 0.09 });
+        tone({ type: "triangle", freq: 184, slide: -74, dur: 0.55, vol: 0.045 });
+        tone({ type: "triangle", freq: 139, slide: 28, dur: 0.25, delay: 0.18, vol: 0.03 });
+    },
+    tecido() {
+        noise({ dur: 0.45, filter: 1600, vol: 0.08 });
+        noise({ dur: 0.35, filter: 950, vol: 0.09, delay: 0.19 });
+    },
+    chiado() { noise({ dur: 1.2, type: "bandpass", filter: 3400, vol: 0.13 }); },
+    gota() { tone({ freq: 540, type: "sine", dur: 0.09, vol: 0.048, slide: 370 }); },
     door() { noise({ dur: 0.35, vol: 0.18, filter: 500 }); tone({ freq: 90, type: "sawtooth", dur: 0.3, vol: 0.05, slide: -30 }); },
     locked() { noise({ dur: 0.08, vol: 0.2, filter: 2500, type: "bandpass" }); noise({ dur: 0.08, vol: 0.2, filter: 2500, type: "bandpass", delay: 0.11 }); },
     thud() { noise({ dur: 0.4, vol: 0.35, filter: 220 }); tone({ freq: 70, type: "sine", dur: 0.4, vol: 0.25, slide: -40 }); },

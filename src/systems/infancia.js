@@ -70,17 +70,12 @@ function waitTap(k, text = "toque para voltar") {
 
 const wait = (k, s) => new Promise((r) => k.wait(s, r));
 
-function tweenPos(k, obj, to, dur, ease) {
-    const from = obj.pos.clone();
-    return k.tween(0, 1, dur, (t) => { obj.pos = from.lerp(to, t); }, ease || k.easings.linear);
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Quarto dos meninos: ilustrações de exame e esconde-esconde
 // ─────────────────────────────────────────────────────────────────────────────
 
 // Na sala, o cenário continua visível atrás da arte exclusiva de inspeção.
-function detalhe(k, sprite) {
+export function detalhe(k, sprite) {
     const cu = openCloseup(k);
     cu.layer([k.rect(W, H), k.pos(0, 0), k.color(col(k, "ink")), k.opacity(0.78)]);
     const arte = cu.layer([k.sprite(sprite), k.pos(W / 2, 138), k.anchor("center"), k.scale(2)]);
@@ -325,16 +320,24 @@ function lanterna(cu, k) {
     return luz;
 }
 
+// Os dois encontros usam os mesmos olhos e a mesma respiração.
+// O movimento é quantizado para manter o contorno do rosto nítido.
+function animarVelho(k, rosto) {
+    const inicio = k.time();
+    return rosto.onUpdate(() => {
+        const t = k.time() - inicio;
+        const sprite = (t + 1) % 3.8 < 0.16 ? "closeup.velho.2" : "closeup.velho.1";
+        if (rosto.sprite !== sprite) rosto.sprite = sprite;
+        rosto.pos.y = -Math.round(1 - Math.cos(1.9 * t));
+    });
+}
+
 export async function closeupVelhoVislumbre(k) {
     const cu = openCloseup(k);
     cu.layer([k.rect(W, H), k.pos(0, 0), k.color(0, 0, 0)]);
     const rosto = cu.layer([k.sprite("closeup.velho.1"), k.pos(0, 0), k.opacity(0)]);
     k.tween(0, 0.85, 1.2, (v) => { rosto.opacity = v; });
-    // pisca devagar
-    rosto.onUpdate(() => {
-        const t = k.time() % 3.2;
-        rosto.sprite = t < 0.12 ? "closeup.velho.2" : "closeup.velho.1";
-    });
+    animarVelho(k, rosto);
     const sombra = cu.layer([k.rect(W, H), k.pos(0, 0), k.color(col(k, "#1a1220")), k.opacity(0.35)]);
     sombra.onUpdate(() => { sombra.opacity = 0.3 + 0.1 * Math.sin(k.time() * 2); });
     sfx.scare();
@@ -368,11 +371,15 @@ export async function finalCabana(k) {
     });
     luz.mirar(k.vec2(330, 205));
     await wait(k, 0.4);
-    sfx.giggle();
-    await sayChain(k, [
-        ["Você", "O carrinho vermelho do Oliver. Ele nunca larga esse carrinho."],
-        ["Cabana", "Uma risadinha. Igualzinha à dele. Vem de trás de você."],
+    // O carrinho menor já está pintado no chão da cabana.
+    const fundo = cu.layer([k.rect(W, H), k.pos(0, 0), k.color(col(k, "ink")), k.z(11)]);
+    fundo.add([
+        k.sprite("detalhe.item.carrinho_oliver"), k.pos(W / 2, 138), k.anchor("center"), k.scale(2),
     ]);
+    await say(k, "Você", "O carrinho vermelho do Oliver. Ele nunca larga esse carrinho.");
+    fundo.destroy();
+    sfx.giggle();
+    await say(k, "Cabana", "Uma risadinha. Igualzinha à dele. Vem de trás de você.");
     gameState.inventory.includes("carrinho_oliver") || gameState.inventory.push("carrinho_oliver");
     sfx.pickup();
 
@@ -384,9 +391,16 @@ export async function finalCabana(k) {
     flashScreen(k, 255, 255, 255, 0.5, 0.12);
     shakeCamera(k, 4, 0.35);
     rosto.opacity = 1;
+    const respiracao = animarVelho(k, rosto);
     luz.mirar(k.vec2(380, 140));
     luz.pos = k.vec2(380, 140);
-    tweenPos(k, mao, k.vec2(400, 150), 3.5, k.easings.easeOutSine);
+    const alcance = k.time();
+    mao.onUpdate(() => {
+        const t = k.time() - alcance;
+        const progresso = k.easings.easeOutSine(Math.min(1, t / 3.5));
+        mao.pos.x = Math.round(420 - 20 * progresso + Math.sin(t * 17) * progresso);
+        mao.pos.y = Math.round(H + 10 - (H - 140) * progresso);
+    });
     await wait(k, 0.6);
     await say(k, "Velho", "Meni... no...");
     const escolha = await ask(k, "Você", "A mão dele vem na sua direção.", [
@@ -396,6 +410,7 @@ export async function finalCabana(k) {
     if (escolha === "gritar") await say(k, "Você", "MÃÃÃE! A voz sai fina. Ninguém ouve. Você corre.");
 
     // o lapso: o velho corre atrás, e a fala dele chega quebrada
+    respiracao.cancel();
     rosto.sprite = "closeup.velho.3";
     shakeCamera(k, 6, 0.6);
     sfx.scare();

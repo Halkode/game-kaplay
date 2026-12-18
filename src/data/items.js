@@ -4,7 +4,7 @@
 export const ITEMS = {
     // 1994
     lanterna:          { detalhe: "detalhe.item.lanterna", name: "Lanterna",           artigo: "a lanterna",         description: "A lanterna do papai. Sem pilha." },
-    pilhas:            { name: "Pilhas",             artigo: "as pilhas",          description: "Duas pilhas pequenas, tiradas do controle da TV." },
+    pilhas:            { detalhe: "detalhe.item.pilhas", name: "Pilhas",             artigo: "as pilhas",          description: "Duas pilhas pequenas, tiradas do controle da TV." },
     lanterna_acesa:    { detalhe: "detalhe.item.lanterna", name: "Lanterna com pilha", artigo: "a lanterna",         description: "Acende. Luz amarelinha e fraca." },
     carrinho_oliver:   { detalhe: "detalhe.item.carrinho_oliver", name: "Carrinho do Oliver", artigo: "o carrinho do Oliver", description: "Vermelho, com a tinta gasta de tanto brincar. Estava no chão da cabana." },
 
