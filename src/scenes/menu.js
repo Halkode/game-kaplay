@@ -132,7 +132,7 @@ export function menuScene(k) {
         k.wait(2.5, estrelaCadente);
 
         // ── A porta da cabana, lá no fundo, respira uma luz fraca ──
-        const porta = morros.add([k.rect(4, 8), k.pos(552, 283), k.color(171, 204, 255), k.opacity(0)]);
+        const porta = morros.add([k.rect(4, 8), k.pos(555, 280), k.color(171, 204, 255), k.opacity(0)]);
         let proxResp = k.time() + 4;
         porta.onUpdate(() => {
             const t = k.time() - proxResp;
