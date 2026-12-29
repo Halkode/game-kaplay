@@ -1,21 +1,21 @@
 // Quadros de 48×64, ancorados nos pés. O tempo da cena também determina
 // a passada, para o som e a posição não perderem sincronia em máquinas lentas.
 export const DURACAO_CORRIDA = 4.45;
-export const PORTA = { x: 394, y: 144, w: 46 };
+export const PORTA = { x: 406, y: 160, w: 34, h: 72 };
 
 // tempo, x, y, escala, quadro inicial, quantidade de quadros, quadros/s
 const poses = [
-    [0,    135, 299, 1.55, 0, 4, 10], // atravessa a janela
-    [1.6,  350, 266, 1.26, 4, 4, 10], // vira de costas
-    [2.4,  379, 243, 1.05, 8],
-    [2.58, 380, 239, 1,    9],
-    [2.76, 380, 239, 1,   10],
-    [2.90, 380, 239, 1,   11],        // alcança o puxador
-    [3.16, 385, 238, 1,   10],
-    [3.32, 394, 237, 1,    0, 4, 9],
-    [3.65, 413, 235, 0.96, 4, 4, 8],
-    [4.05, 414, 229, 0.90, 8],
-    [DURACAO_CORRIDA, 414, 229, 0.90, 9],
+    [0,    135, 299, 1.45, 0, 4, 10],
+    [1.6,  358, 268, 1.15, 4, 4, 10],
+    [2.4,  391, 244, 1.00, 8],
+    [2.58, 392, 239, 0.96, 9],
+    [2.76, 392, 239, 0.96, 10],
+    [2.90, 392, 239, 0.96, 11], // mão no puxador
+    [3.16, 397, 238, 0.95, 10],
+    [3.32, 406, 237, 0.93, 0, 4, 9],
+    [3.65, 422, 235, 0.89, 4, 4, 8],
+    [4.05, 423, 231, 0.85, 8],
+    [DURACAO_CORRIDA, 423, 231, 0.85, 9],
 ];
 
 export function poseOliver(t) {

@@ -3,13 +3,12 @@
 import { examinar } from "../../../systems/examesInfancia.js";
 import { escondeEsconde, closeupBau, closeupJanela, closeupCalendario } from "../../../systems/infancia.js";
 import { talvezMontarLanterna } from "./comum.js";
-import { animBeliche, animCalendario, animGuardaRoupa, animBau, ceuComNuvens } from "../../../systems/animInfancia.js";
+import { animBeliche, animCalendario, animGuardaRoupa, animBau } from "../../../systems/animInfancia.js";
 
 export const quartoMenino = {
     id: "quarto_menino",
     name: "Quarto",
     width: 1280,
-    ambient: (k, h) => ceuComNuvens(k, h, { nuvens: 5, altura: 110 }),
 
     // A primeira vez: o Oliver propõe o esconde-esconde e você decide se espia.
     async onEnter(ctx) {
@@ -64,7 +63,7 @@ export const quartoMenino = {
         },
         {
             id: "porta", label: "Porta", hotspot: true, sprite: null,
-            x: 640 + 124, y: 185, w: 104, h: 186,
+            x: 640 + 124, y: 180, w: 124, h: 224,
             actions: ["Usar"],
             exit: {
                 to: "sala_1994",

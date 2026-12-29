@@ -2,13 +2,14 @@
 
 import { examinar } from "../../../systems/examesInfancia.js";
 import { closeupVelhoVislumbre, finalCabana } from "../../../systems/infancia.js";
-import { animArvore, animCabana, animVelho, animVaral, ceuComNuvens } from "../../../systems/animInfancia.js";
+import { ceuDia } from "../../../systems/ceuDia.js";
+import { animArvore, animCabana, animVelho, animVaral } from "../../../systems/animInfancia.js";
 
 export const quintal1994 = {
     id: "quintal_1994",
     name: "Quintal",
     width: 1280,
-    ambient: (k, h) => ceuComNuvens(k, h, { nuvens: 8, altura: 130 }),
+    ambient: (k) => ceuDia(k, comps => k.add([...comps, k.fixed(), k.z(-3), "tela"]), 640, 4),
 
     entities: [
         {

@@ -73,6 +73,13 @@ const detalhe = (name, w, h, desc, extra) => obj(name, w, h, "A", desc, {
 const casa = { folder: "infancia", palette: "casa1994.hex" };
 
 const LIST = [
+    ...[
+        ["ceu", 660, 220, "daytime sky with sunlit cumulus clouds"],
+        ["quintal", 640, 360, "yard and cabin seen through the window"],
+        ["porta", 34, 72, "shut cabin door"],
+        ["porta.aberta", 34, 72, "dark doorway"],
+    ].map(([id, w, h, desc]) => detalhe("closeup.janela." + id, w, h, desc, { palette: "quintal.hex", cheio: id !== "quintal" })),
+
     // Os demais pontos clicáveis estão pintados na parede (sprite: null).
     obj("quarto_menino.beliche", 200, 236, "A", "wooden bunk bed", casa),
     obj("quarto_menino.calendario", 52, 68, "A", "March 1994 calendar", casa),
@@ -98,7 +105,7 @@ const LIST = [
     detalhe("detalhe.item.lanterna", 120, 82, "ribbed vintage flashlight, red switch", { view: "item" }),
     detalhe("detalhe.item.carrinho_oliver", 120, 82, "chipped red toy car", { view: "item" }),
 
-    detalhe("detalhe.beliche", 150, 96, "upper bunk with Oliver's one-eyed bear", { cheio: true, room: "quarto_menino" }),
+    detalhe("detalhe.beliche", 150, 96, "upper bunk with Oliver's one-eyed bear", { palette: "casa1994.hex", cheio: true, room: "quarto_menino" }),
     detalhe("detalhe.cama", 150, 96, "lost sock under the lower bunk", { cheio: true, room: "quarto_menino" }),
     detalhe("detalhe.espelho", 150, 96, "boy in rocket pajamas reflected in the wardrobe", { cheio: true, room: "quarto_menino" }),
     detalhe("detalhe.espelho.adulto", 150, 96, "same mirror reflecting the boy as an adult", { cheio: true, room: "quarto_menino" }),

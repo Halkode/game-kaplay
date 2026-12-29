@@ -11,6 +11,8 @@ import { say, sayChain, ask } from "../ui/dialog.js";
 import { col, FONT_BODY, FONT_TITLE } from "../ui/theme.js";
 import { sfx, stopAmbience } from "./sfx.js";
 import { shakeCamera, flashScreen } from "./animations.js";
+import { ceuDia } from "./ceuDia.js";
+import { ponteiros, oscilacao } from "./relogio.js";
 import { PORTA, poseOliver, DURACAO_CORRIDA } from "./oliver.js";
 import { fadeOut } from "../ui/transitions.js";
 
@@ -47,19 +49,21 @@ function openCloseup(k) {
 }
 
 /** Espera um toque/clique em qualquer lugar (mostra "toque para voltar"). */
-function waitTap(k, text = "toque para voltar") {
+function waitTap(k, text = "toque para voltar", x = UI_W / 2) {
     return new Promise((resolve) => {
+        const suporte = k.add([k.rect(text.length * 6 + 10, 13), k.pos(x, UI_H - 9), k.anchor("center"), k.color(col(k, "ink")), k.opacity(0.86), k.fixed(), k.z(4)]);
         const hint = k.add([
             k.text(text, { font: FONT_BODY, size: 10 }),
-            k.pos(UI_W / 2, UI_H - 8), k.anchor("center"), k.color(col(k, "candle")),
+            k.pos(x, UI_H - 8), k.anchor("center"), k.color(col(k, "candle")),
             k.opacity(0), k.fixed(), k.z(5),
         ]);
-        hint.onUpdate(() => { hint.opacity = 0.5 + 0.4 * Math.sin(k.time() * 4); });
+        hint.onUpdate(() => { hint.opacity = 0.86 + 0.14 * Math.sin(k.time() * 4); });
         let armed = false;
         k.wait(0.15, () => { armed = true; });
         function voltar() {
             if (!armed) return;
             eventos.forEach((ev) => ev.cancel());
+            suporte.destroy();
             hint.destroy();
             sfx.close();
             resolve();
@@ -162,9 +166,7 @@ export async function escondeEsconde(ctx) {
 
 export async function closeupJanela(k, { comOliver = false } = {}) {
     const cu = openCloseup(k);
-    // céu em duas cópias lado a lado, deslizando
-    const ceu = [0, 1280].map((x) => cu.layer([k.sprite("closeup.janela.ceu"), k.pos(x, 0)]));
-    ceu.forEach((c) => c.onUpdate(() => { c.pos.x -= 6 * k.dt(); if (c.pos.x <= -1280) c.pos.x += 2560; }));
+    ceuDia(k, cu.layer, W, 6);
     cu.layer([k.sprite("closeup.janela.quintal"), k.pos(0, 0)]);
     let oliver, sombra, porta;
     const inicio = poseOliver(0);
@@ -226,32 +228,37 @@ export async function closeupJanela(k, { comOliver = false } = {}) {
 export async function closeupRelogio(k, texto) {
     const cu = openCloseup(k);
     cu.layer([k.sprite("closeup.relogio"), k.pos(0, 0)]);
-    const eng = cu.layer([k.sprite("closeup.relogio.engrenagem"), k.pos(304, 284), k.anchor("center"), k.rotate(0)]);
-    const eng2 = cu.layer([k.sprite("closeup.relogio.engrenagem"), k.pos(364, 318), k.anchor("center"), k.rotate(0), k.scale(0.7)]);
-    const pend = cu.layer([k.sprite("closeup.relogio.pendulo"), k.pos(320, 196), k.anchor("top"), k.rotate(0)]);
-    let ultimoLado = 0;
+    // Doze dentes em cada roda. Um deslocamento de meio passo encaixa os dentes.
+    const eng = cu.layer([k.sprite("closeup.relogio.engrenagem"), k.pos(291, 265), k.anchor("center"), k.rotate(0)]);
+    const eng2 = cu.layer([k.sprite("closeup.relogio.engrenagem"), k.pos(350, 265), k.anchor("center"), k.rotate(15)]);
+    const pend = cu.layer([k.sprite("closeup.relogio.pendulo"), k.pos(320, 220), k.anchor("top"), k.rotate(0), k.scale(0.81)]);
+    let ultimoLado;
     pend.onUpdate(() => {
-        const a = Math.sin(k.time() * Math.PI) * 14;
-        pend.angle = a;
-        const lado = Math.sign(a);
-        if (lado !== ultimoLado) { ultimoLado = lado; sfx.tick(); eng.angle += 15; eng2.angle -= 21; }
+        const { posicao, sentido } = oscilacao(k.time(), gameState.flags.relogio_lento);
+        pend.angle = posicao * 12;
+        if (ultimoLado !== undefined && sentido !== ultimoLado) {
+            sfx.tick();
+            eng.angle += 15;
+            eng2.angle -= 15;
+        }
+        ultimoLado = sentido;
     });
     // ponteiros
     const cx = 320, cy = 118;
     cu.layer([{
         draw() {
-            const t = gameState.time;
-            const ah = ((t / 60) % 12) / 12 * Math.PI * 2 - Math.PI / 2;
-            const am = (t % 60) / 60 * Math.PI * 2 - Math.PI / 2;
+            const { hora, minuto } = ponteiros(gameState.time);
+            const ah = (hora - 90) * Math.PI / 180;
+            const am = (minuto - 90) * Math.PI / 180;
             const c = k.rgb(43, 29, 38);
             k.drawLine({ p1: k.vec2(cx, cy), p2: k.vec2(cx + Math.cos(ah) * 44, cy + Math.sin(ah) * 44), width: 5, color: c });
-            k.drawLine({ p1: k.vec2(cx, cy), p2: k.vec2(cx + Math.cos(am) * 70, cy + Math.sin(am) * 70), width: 3, color: c });
+            k.drawLine({ p1: k.vec2(cx, cy), p2: k.vec2(cx + Math.cos(am) * 57, cy + Math.sin(am) * 57), width: 3, color: c });
             k.drawCircle({ pos: k.vec2(cx, cy), radius: 5, color: k.rgb(184, 134, 47) });
         },
     }]);
     await wait(k, 0.4);
     if (texto) await sayChain(k, texto);
-    await waitTap(k);
+    await waitTap(k, "voltar", 273);
     return cu.close();
 }
 
