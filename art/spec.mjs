@@ -117,7 +117,7 @@ const LIST = [
     detalhe("detalhe.mae", 150, 96, "mother at the kitchen door", { cheio: true, room: "sala_1994" }),
     detalhe("detalhe.janela.sala", 150, 96, "backyard seen through the downstairs window", { cheio: true, room: "sala_1994" }),
     detalhe("detalhe.varal", 150, 96, "wet navy jersey with a seven", { cheio: true, room: "quintal_1994" }),
-    detalhe("detalhe.cabana", 150, 96, "rusty bolt on the cabin door", { cheio: true, room: "quintal_1994" }),
+    detalhe("detalhe.cabana", 150, 96, "same boarded window, handle on the left, hinges on the right", { palette: "casa1994.hex", cheio: true, room: "quintal_1994" }),
     detalhe("detalhe.trilha", 150, 96, "small shoe prints leading into the woods", { cheio: true, room: "quintal_1994" }),
     detalhe("detalhe.balanco", 150, 96, "mango branch above the grass, swing added at runtime", { cheio: true, room: "quintal_1994" }),
     detalhe("detalhe.item.pilhas", 120, 82, "two copper top batteries", { view: "item", room: "sala_1994" }),

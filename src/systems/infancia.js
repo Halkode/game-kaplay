@@ -228,23 +228,18 @@ export async function closeupJanela(k, { comOliver = false } = {}) {
 export async function closeupRelogio(k, texto) {
     const cu = openCloseup(k);
     cu.layer([k.sprite("closeup.relogio"), k.pos(0, 0)]);
-    // Doze dentes em cada roda. Um deslocamento de meio passo encaixa os dentes.
-    const eng = cu.layer([k.sprite("closeup.relogio.engrenagem"), k.pos(291, 265), k.anchor("center"), k.rotate(0)]);
-    const eng2 = cu.layer([k.sprite("closeup.relogio.engrenagem"), k.pos(350, 265), k.anchor("center"), k.rotate(15)]);
-    const pend = cu.layer([k.sprite("closeup.relogio.pendulo"), k.pos(320, 220), k.anchor("top"), k.rotate(0), k.scale(0.81)]);
+    const pend = cu.layer([k.sprite("closeup.relogio.pendulo"), k.pos(320, 261), k.anchor("top"), k.rotate(0), k.scale(0.82)]);
     let ultimoLado;
     pend.onUpdate(() => {
         const { posicao, sentido } = oscilacao(k.time(), gameState.flags.relogio_lento);
-        pend.angle = posicao * 12;
+        pend.angle = posicao * 6;
         if (ultimoLado !== undefined && sentido !== ultimoLado) {
             sfx.tick();
-            eng.angle += 15;
-            eng2.angle -= 15;
         }
         ultimoLado = sentido;
     });
     // ponteiros
-    const cx = 320, cy = 118;
+    const cx = 320, cy = 138;
     cu.layer([{
         draw() {
             const { hora, minuto } = ponteiros(gameState.time);

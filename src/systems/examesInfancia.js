@@ -107,7 +107,7 @@ const efeitos = {
         }
     },
     cabana({ k, sfx }, cena) {
-        const fresta = cena.add([k.rect(3, 69), k.pos(117, 15), k.color(8, 5, 9), k.opacity(0)]);
+        const fresta = cena.add([k.rect(2, 93), k.pos(63, 3), k.color(8, 5, 9), k.opacity(0)]);
         fresta.onUpdate(() => { fresta.opacity = 0.5 + 0.47 * Math.sin(k.time() * 1.6); });
         sfx.madeira();
     },

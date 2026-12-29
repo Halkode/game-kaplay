@@ -14,7 +14,7 @@ export const quintal1994 = {
     entities: [
         {
             id: "porta_casa", label: "Porta da casa", hotspot: true, sprite: null,
-            x: 224, y: 181, w: 88, h: 138,
+            x: 302, y: 181, w: 88, h: 138,
             actions: ["Usar"],
             exit: { to: "sala_1994", text: "Você volta para dentro de casa." },
         },

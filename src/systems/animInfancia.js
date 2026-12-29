@@ -76,18 +76,18 @@ export function animBau(k, visual, { state }) {
 
 export function animRelogio(k, visual, { entity }) {
     // ponteiros pela hora do jogo e pêndulo de verdade (tique a cada meia oscilação)
-    const cx = 38, cy = 36;
+    const cx = 38, cy = 43;
     const horas = filho(k, visual, entity, [k.rect(2, 10), k.anchor("bot"), k.rotate(0), k.color(k.Color.fromHex("#1a1220"))], cx, cy);
     const minutos = filho(k, visual, entity, [k.rect(2, 15), k.anchor("bot"), k.rotate(0), k.color(k.Color.fromHex("#1a1220"))], cx, cy);
     const segundos = filho(k, visual, entity, [k.rect(1, 16), k.anchor("bot"), k.rotate(0), k.color(k.Color.fromHex("#b5442a"))], cx, cy);
     filho(k, visual, entity, [k.circle(2), k.anchor("center"), k.color(k.Color.fromHex("#e8c070"))], cx, cy);
-    const pend = filho(k, visual, entity, [k.sprite("anim.relogio.pendulo"), k.anchor("top"), k.rotate(0), k.z(-1)], 37, 78);
+    const pend = filho(k, visual, entity, [k.sprite("anim.relogio.pendulo"), k.anchor("top"), k.rotate(0)], 38, 83);
     visual.onUpdate(() => {
         const t = k.time();
         // um vai-e-vem a cada 2 s; perto do fim do capítulo o pêndulo fica mais lento
         const lento = gameState.flags?.["relogio_lento"];
         const { posicao, sentido } = oscilacao(t, lento);
-        pend.angle = 9 * posicao;
+        pend.angle = 6 * posicao;
         // tique no fim de cada balanço (só enquanto nada cobre a sala)
         const lado = sentido;
         if (lado !== visual.ladoAnterior) {
@@ -130,12 +130,12 @@ export function animTv(k, visual, { entity, state }) {
 export function animArvore(k, visual, { entity, root }) {
     // o tronco fica parado; a copa (outra camada) mexe de pixel em pixel com o
     // vento, o balanço vazio vai e volta sozinho, e folhas caem
-    const balanco = filho(k, visual, entity, [k.sprite("anim.balanco"), k.anchor("top"), k.rotate(0)], 185, 172);
+    const balanco = filho(k, visual, entity, [k.sprite("anim.balanco"), k.anchor("top"), k.rotate(0)], 185, 168);
     const copa = filho(k, visual, entity, [k.sprite("anim.arvore.copa")], 0, 0);
     const copaX = copa.pos.x, copaY = copa.pos.y;
     visual.onUpdate(() => {
         const t = k.time();
-        balanco.angle = 7 * Math.sin(t * 1.25);
+        balanco.angle = 5 * Math.sin(t * 1.25);
         copa.pos.x = copaX + Math.round(1.3 * Math.sin(t * 0.9) + 0.6 * Math.sin(t * 2.3));
         copa.pos.y = copaY + Math.round(0.6 * Math.sin(t * 1.7 + 1));
     });
