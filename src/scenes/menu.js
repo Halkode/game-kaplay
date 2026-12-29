@@ -1,12 +1,12 @@
 // Tela inicial.
 //
 // A casa da família numa noite de céu estrelado: estrelas que piscam, estrela
-// cadente, via láctea, lua com halo, névoa passando, vaga-lumes, a janela do
+// cadente, nuvens iluminadas pela lua, névoa, vaga-lumes, a janela do
 // quarto acesa (e às vezes alguém passa nela) e, lá no fundo da mata, a porta
 // da cabana que respira uma luz fraca.
 //
-// A arte parada sai de tools/arte/menu.py (camadas de 640x360 com 16px de folga
-// em cada lado). As camadas andam um pouco com o mouse, ou sozinhas no celular,
+// Arte de 640 × 360 com 16 px de margem em cada lado.
+// As camadas andam um pouco com o mouse, ou sozinhas no celular,
 // para dar profundidade. O título fica em GAME_TITLE (config/game.js).
 
 import { VIEW_WIDTH as W, VIEW_HEIGHT as H, UI_W, UI_H } from "../config/game.js";
@@ -15,6 +15,7 @@ import { resetGameState } from "../core/state.js";
 import { GAME_TITLE } from "../config/game.js";
 import { col, FONT_BODY, FONT_TITLE } from "../ui/theme.js";
 import { sfx, startAmbience } from "../systems/sfx.js";
+import { LUA, luar } from "./luar.js";
 import { startInfancia } from "../systems/infancia.js";
 
 const M = 16; // folga das camadas (em pixels da arte)
@@ -37,17 +38,27 @@ export function menuScene(k) {
             camadas.push(c);
             return c;
         }
-        const ceu = camada(0.15, 0);
-        const luaC = camada(0.25, 1);
-        const morros = camada(0.4, 2);
-        const casa = camada(0.7, 3);
-        const nevoaC = camada(0.85, 4);
-        const frente = camada(1, 5);
+        const ceu = camada(0.08, 0);
+        const luaC = camada(0.08, 1);
+        const distante = camada(0.18, 2);
+        const perto = camada(0.36, 3);
+        const morros = camada(0.44, 4);
+        const casa = camada(0.7, 5);
+        const nevoaC = camada(0.85, 6);
+        const frente = camada(1, 7);
 
-        ceu.add([k.sprite("menu.ceu")]);
-        morros.add([k.sprite("menu.morros")]);
-        casa.add([k.sprite("menu.casa")]);
-        frente.add([k.sprite("menu.frente")]);
+        ceu.add([k.sprite("menu.noite")]);
+        luar(k, luaC, distante, perto, W + M * 2);
+        morros.add([k.sprite("menu.campo"), k.pos(0, 170)]);
+        casa.add([k.sprite("menu.fachada"), k.pos(180, 170)]);
+        casa.add([k.sprite("menu.mangueira"), k.pos(2, 116)]);
+        for (const x of [151, 249, 428, 526]) {
+            casa.add([k.sprite("menu.cerca"), k.pos(x, 302), k.color(172, 187, 218)]);
+        }
+        for (const x of [-14, 548]) {
+            const arbusto = frente.add([k.sprite("menu.arbusto"), k.pos(x, 298), k.color(158, 176, 200)]);
+            arbusto.flipX = x > 0;
+        }
 
         // profundidade: segue o mouse no computador; no celular, balança devagar
         let alvo = k.vec2(0, 0);
@@ -68,17 +79,12 @@ export function menuScene(k) {
             }
         });
 
-        // ── Lua com halo que pulsa devagar ──
-        const halo = luaC.add([k.sprite("menu.halo"), k.pos(120, 100), k.anchor("center"), k.opacity(0.8)]);
-        luaC.add([k.sprite("menu.lua"), k.pos(120, 100), k.anchor("center")]);
-        halo.onUpdate(() => { halo.opacity = 0.65 + 0.2 * Math.sin(k.time() * 0.7); });
-
         // ── Estrelas que piscam ──
         const coresEstrela = ["#8a86b8", "#b9cce6", "#e2edff", "#ffe7c4"];
-        for (let i = 0; i < 150; i++) {
+        for (let i = 0; i < 95; i++) {
             const x = k.randi(0, 672);
             const y = k.randi(0, 250);
-            if (Math.hypot(x - 120, y - 100) < 46) continue; // não em cima da lua
+            if (Math.hypot(x - LUA.x, y - LUA.y) < LUA.raio + 12) continue; // não em cima da lua
             const s = ceu.add([k.rect(1, 1), k.pos(x, y), k.color(k.Color.fromHex(k.choose(coresEstrela))), k.opacity(1)]);
             const ph = k.rand(0, 6.28);
             const vel = k.rand(0.6, 2.4);
@@ -86,7 +92,7 @@ export function menuScene(k) {
             s.onUpdate(() => { s.opacity = base * (0.55 + 0.45 * Math.sin(k.time() * vel + ph)); });
         }
         // as mais brilhantes, em cruz, crescendo e encolhendo
-        for (let i = 0; i < 12; i++) {
+        for (let i = 0; i < 7; i++) {
             const x = k.randi(200, 660);
             const y = k.randi(10, 200);
             const s = ceu.add([k.sprite(i % 3 ? "menu.estrela.p" : "menu.estrela"), k.pos(x, y), k.anchor("center"), k.scale(1), k.opacity(1)]);
@@ -126,34 +132,34 @@ export function menuScene(k) {
         k.wait(2.5, estrelaCadente);
 
         // ── A porta da cabana, lá no fundo, respira uma luz fraca ──
-        const porta = morros.add([k.sprite("menu.porta"), k.pos(533, 248), k.opacity(0)]);
+        const porta = morros.add([k.rect(4, 8), k.pos(552, 283), k.color(171, 204, 255), k.opacity(0)]);
         let proxResp = k.time() + 4;
         porta.onUpdate(() => {
             const t = k.time() - proxResp;
             if (t > 0) {
-                porta.opacity = 0.75 * Math.sin(Math.min(1, t / 3.2) * Math.PI);
+                porta.opacity = 0.42 * Math.sin(Math.min(1, t / 3.2) * Math.PI);
                 if (t > 3.2) proxResp = k.time() + k.rand(5, 10);
             } else porta.opacity = 0;
         });
 
         // ── A janela do quarto, acesa ──
-        const JX = 318, JY = 226;
-        const brilho = casa.add([k.sprite("menu.brilho"), k.pos(JX - 30, JY - 19), k.opacity(0.5)]);
-        const janela = casa.add([k.sprite("menu.janela"), k.pos(JX, JY), k.opacity(1)]);
-        const sombra = casa.add([k.sprite("menu.sombra"), k.pos(JX + 6, JY + 6), k.opacity(0)]);
+        const JX = 246, JY = 209;
+        const brilho = casa.add([k.sprite("menu.brilho"), k.pos(JX - 34, JY - 23), k.opacity(0.5)]);
+        const janela = casa.add([k.rect(11, 15), k.pos(JX, JY), k.color(20, 13, 24), k.opacity(0)]);
+        const sombra = casa.add([k.sprite("menu.sombra", { width: 6, height: 10 }), k.pos(JX, JY + 5), k.color(52, 40, 55), k.opacity(0)]);
         let blackout = 0;
         janela.onUpdate(() => {
             blackout -= k.dt();
             if (blackout <= 0 && k.chance(0.003)) blackout = k.rand(0.06, 0.2);
             const f = blackout > 0 ? 0.25 : 0.9 + 0.1 * Math.sin(k.time() * 9) * Math.sin(k.time() * 3.7);
-            janela.opacity = f;
+            janela.opacity = 1 - f;
             brilho.opacity = 0.5 * f;
         });
         // às vezes alguém passa na janela
         function passaAlguem() {
             const ida = k.chance(0.5);
-            const de = ida ? JX + 4 : JX + 10;
-            const para = ida ? JX + 10 : JX + 4;
+            const de = ida ? JX : JX + 5;
+            const para = ida ? JX + 5 : JX;
             k.tween(0, 1, 2.4, (v) => {
                 sombra.pos.x = Math.round(de + (para - de) * v);
                 sombra.opacity = 0.85 * Math.sin(v * Math.PI);
@@ -163,7 +169,7 @@ export function menuScene(k) {
         k.wait(5, passaAlguem);
 
         // ── O balanço vazio, mexendo sozinho ──
-        const balanco = casa.add([k.sprite("menu.balanco"), k.pos(129, 190), k.anchor("top"), k.rotate(0)]);
+        const balanco = casa.add([k.sprite("menu.balanco"), k.pos(130, 232), k.anchor("top"), k.rotate(0)]);
         balanco.onUpdate(() => {
             const t = k.time();
             balanco.angle = 5 * Math.sin(t * 1.3) * (0.6 + 0.4 * Math.sin(t * 0.21));
@@ -171,7 +177,7 @@ export function menuScene(k) {
 
         // ── Névoa passando ──
         for (let i = 0; i < 5; i++) {
-            const n = nevoaC.add([k.sprite("menu.nevoa"), k.pos(k.rand(-260, 672), 270 + i * 14), k.opacity(0.35 + 0.1 * (i % 2))]);
+            const n = nevoaC.add([k.sprite("menu.nevoa"), k.pos(k.rand(-260, 672), 270 + i * 14), k.opacity(0.13 + 0.06 * (i % 2))]);
             const vel = 4 + i * 2.5;
             n.onUpdate(() => {
                 n.pos.x += vel * k.dt();
@@ -244,10 +250,10 @@ export function menuScene(k) {
             k.text(navigator.maxTouchPoints > 0 ? "Toque nos objetos. Arraste para girar a sala." : "Clique nos objetos para interagir", { font: FONT_BODY, size: 10 }),
             k.pos(UI_W / 2, UI_H - 8),
             k.anchor("center"),
-            k.color(col(k, "textDim")),
+            k.color(col(k, "text")),
             k.opacity(0),
             k.fixed(),
         ]);
-        k.wait(1.6, () => k.tween(0, 0.7, 1, (v) => { dica.opacity = v; }));
+        k.wait(1.6, () => k.tween(0, 0.94, 1, (v) => { dica.opacity = v; }));
     });
 }

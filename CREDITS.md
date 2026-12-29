@@ -10,7 +10,10 @@
 - **Capítulo da infância (casa de 1994, quintal, cabana e todos os close-ups):**
   desenhados por código em `tools/arte/infancia.py`, feitos para este projeto.
 - **Tela inicial (céu estrelado, casa, cabana) e foto da introdução:** desenhados por
-  código em `tools/arte/menu.py`, feitos para este projeto.
+  código em `tools/arte/menu.py` na versão original. Os efeitos e a foto continuam em uso.
+- O céu, as nuvens e a paisagem rural da nova tela inicial foram gerados com o
+  ChatGPT a partir das referências do projeto e convertidos para a paleta de
+  `art/luar.hex`.
 - **Velho (rosto do close-up, mão e corpo no quintal):** gerados no PixelLab
   (https://pixellab.ai/termsofservice) com a paleta do jogo, guardados em
   `tools/arte/gerado/`. Para trocar, basta substituir o arquivo e rodar o script.

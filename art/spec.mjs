@@ -181,6 +181,20 @@ const LIST = [
     { name: "cena_janela.aberta", kind: "cena", w: 240, h: 160, prio: "A", view: "cena", desc: "close-up of the same window open, cold night air" },
     { name: "quintal.fundo", kind: "cena", w: 240, h: 160, prio: "B", view: "cena", desc: "backyard at night, tall grass, old wooden fence, the house behind" },
 
+    // Menu em camadas. Apenas o céu cobre o quadro inteiro.
+    { name: "menu.noite", kind: "cena", w: 672, h: 392, prio: "A", desc: "midnight sky with a halo at (150,80)", palette: "luar.hex", folder: "menu" },
+    ...[
+        ["cheia", 64, 64, "full moon with pale blue craters"],
+        ["filamento", 194, 25, "thin wisp of backlit cloud"],
+        ["cumulus", 270, 117, "silver edges on a dark storm cloud"],
+        ["banco", 228, 106, "bank of moonlit blue clouds"],
+        ["campo", 672, 222, "hills, distant cabin and dirt path across fields"],
+        ["fachada", 248, 150, "wooden farmhouse with a lit attic window"],
+        ["mangueira", 190, 222, "tree with a long branch for a swing"],
+        ["cerca", 106, 29, "short white picket fence in moonlight"],
+        ["arbusto", 144, 85, "dark shrub with tiny pale flowers"],
+    ].map(([nome, w, h, desc]) => obj("menu." + nome, w, h, "A", desc, { folder: "menu", palette: "luar.hex" })),
+
     // Interface
     { name: "ui_mochila", kind: "ui", w: 16, h: 16, prio: "A", desc: "backpack icon" },
     { name: "ui.botao", kind: "ui", w: 24, h: 12, prio: "A", desc: "button frame (9-slice)" },
