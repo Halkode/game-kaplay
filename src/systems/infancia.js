@@ -11,6 +11,8 @@ import { say, sayChain, ask } from "../ui/dialog.js";
 import { col, FONT_BODY, FONT_TITLE } from "../ui/theme.js";
 import { sfx, stopAmbience } from "./sfx.js";
 import { shakeCamera, flashScreen } from "./animations.js";
+import { ceuDia } from "./ceuDia.js";
+import { ponteiros, oscilacao } from "./relogio.js";
 import { PORTA, poseOliver, DURACAO_CORRIDA } from "./oliver.js";
 import { fadeOut } from "../ui/transitions.js";
 
@@ -47,19 +49,21 @@ function openCloseup(k) {
 }
 
 /** Espera um toque/clique em qualquer lugar (mostra "toque para voltar"). */
-function waitTap(k, text = "toque para voltar") {
+function waitTap(k, text = "toque para voltar", x = UI_W / 2) {
     return new Promise((resolve) => {
+        const suporte = k.add([k.rect(text.length * 6 + 10, 13), k.pos(x, UI_H - 9), k.anchor("center"), k.color(col(k, "ink")), k.opacity(0.86), k.fixed(), k.z(4)]);
         const hint = k.add([
             k.text(text, { font: FONT_BODY, size: 10 }),
-            k.pos(UI_W / 2, UI_H - 8), k.anchor("center"), k.color(col(k, "candle")),
+            k.pos(x, UI_H - 8), k.anchor("center"), k.color(col(k, "candle")),
             k.opacity(0), k.fixed(), k.z(5),
         ]);
-        hint.onUpdate(() => { hint.opacity = 0.5 + 0.4 * Math.sin(k.time() * 4); });
+        hint.onUpdate(() => { hint.opacity = 0.86 + 0.14 * Math.sin(k.time() * 4); });
         let armed = false;
         k.wait(0.15, () => { armed = true; });
         function voltar() {
             if (!armed) return;
             eventos.forEach((ev) => ev.cancel());
+            suporte.destroy();
             hint.destroy();
             sfx.close();
             resolve();
@@ -70,17 +74,12 @@ function waitTap(k, text = "toque para voltar") {
 
 const wait = (k, s) => new Promise((r) => k.wait(s, r));
 
-function tweenPos(k, obj, to, dur, ease) {
-    const from = obj.pos.clone();
-    return k.tween(0, 1, dur, (t) => { obj.pos = from.lerp(to, t); }, ease || k.easings.linear);
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Quarto dos meninos: ilustrações de exame e esconde-esconde
 // ─────────────────────────────────────────────────────────────────────────────
 
 // Na sala, o cenário continua visível atrás da arte exclusiva de inspeção.
-function detalhe(k, sprite) {
+export function detalhe(k, sprite) {
     const cu = openCloseup(k);
     cu.layer([k.rect(W, H), k.pos(0, 0), k.color(col(k, "ink")), k.opacity(0.78)]);
     const arte = cu.layer([k.sprite(sprite), k.pos(W / 2, 138), k.anchor("center"), k.scale(2)]);
@@ -167,9 +166,7 @@ export async function escondeEsconde(ctx) {
 
 export async function closeupJanela(k, { comOliver = false } = {}) {
     const cu = openCloseup(k);
-    // céu em duas cópias lado a lado, deslizando
-    const ceu = [0, 1280].map((x) => cu.layer([k.sprite("closeup.janela.ceu"), k.pos(x, 0)]));
-    ceu.forEach((c) => c.onUpdate(() => { c.pos.x -= 6 * k.dt(); if (c.pos.x <= -1280) c.pos.x += 2560; }));
+    ceuDia(k, cu.layer, W, 6);
     cu.layer([k.sprite("closeup.janela.quintal"), k.pos(0, 0)]);
     let oliver, sombra, porta;
     const inicio = poseOliver(0);
@@ -231,32 +228,32 @@ export async function closeupJanela(k, { comOliver = false } = {}) {
 export async function closeupRelogio(k, texto) {
     const cu = openCloseup(k);
     cu.layer([k.sprite("closeup.relogio"), k.pos(0, 0)]);
-    const eng = cu.layer([k.sprite("closeup.relogio.engrenagem"), k.pos(304, 284), k.anchor("center"), k.rotate(0)]);
-    const eng2 = cu.layer([k.sprite("closeup.relogio.engrenagem"), k.pos(364, 318), k.anchor("center"), k.rotate(0), k.scale(0.7)]);
-    const pend = cu.layer([k.sprite("closeup.relogio.pendulo"), k.pos(320, 196), k.anchor("top"), k.rotate(0)]);
-    let ultimoLado = 0;
+    const pend = cu.layer([k.sprite("closeup.relogio.pendulo"), k.pos(320, 261), k.anchor("top"), k.rotate(0), k.scale(0.82)]);
+    let ultimoLado;
     pend.onUpdate(() => {
-        const a = Math.sin(k.time() * Math.PI) * 14;
-        pend.angle = a;
-        const lado = Math.sign(a);
-        if (lado !== ultimoLado) { ultimoLado = lado; sfx.tick(); eng.angle += 15; eng2.angle -= 21; }
+        const { posicao, sentido } = oscilacao(k.time(), gameState.flags.relogio_lento);
+        pend.angle = posicao * 6;
+        if (ultimoLado !== undefined && sentido !== ultimoLado) {
+            sfx.tick();
+        }
+        ultimoLado = sentido;
     });
     // ponteiros
-    const cx = 320, cy = 118;
+    const cx = 320, cy = 138;
     cu.layer([{
         draw() {
-            const t = gameState.time;
-            const ah = ((t / 60) % 12) / 12 * Math.PI * 2 - Math.PI / 2;
-            const am = (t % 60) / 60 * Math.PI * 2 - Math.PI / 2;
+            const { hora, minuto } = ponteiros(gameState.time);
+            const ah = (hora - 90) * Math.PI / 180;
+            const am = (minuto - 90) * Math.PI / 180;
             const c = k.rgb(43, 29, 38);
             k.drawLine({ p1: k.vec2(cx, cy), p2: k.vec2(cx + Math.cos(ah) * 44, cy + Math.sin(ah) * 44), width: 5, color: c });
-            k.drawLine({ p1: k.vec2(cx, cy), p2: k.vec2(cx + Math.cos(am) * 70, cy + Math.sin(am) * 70), width: 3, color: c });
+            k.drawLine({ p1: k.vec2(cx, cy), p2: k.vec2(cx + Math.cos(am) * 57, cy + Math.sin(am) * 57), width: 3, color: c });
             k.drawCircle({ pos: k.vec2(cx, cy), radius: 5, color: k.rgb(184, 134, 47) });
         },
     }]);
     await wait(k, 0.4);
     if (texto) await sayChain(k, texto);
-    await waitTap(k);
+    await waitTap(k, "voltar", 273);
     return cu.close();
 }
 
@@ -325,16 +322,24 @@ function lanterna(cu, k) {
     return luz;
 }
 
+// Os dois encontros usam os mesmos olhos e a mesma respiração.
+// O movimento é quantizado para manter o contorno do rosto nítido.
+function animarVelho(k, rosto) {
+    const inicio = k.time();
+    return rosto.onUpdate(() => {
+        const t = k.time() - inicio;
+        const sprite = (t + 1) % 3.8 < 0.16 ? "closeup.velho.2" : "closeup.velho.1";
+        if (rosto.sprite !== sprite) rosto.sprite = sprite;
+        rosto.pos.y = -Math.round(1 - Math.cos(1.9 * t));
+    });
+}
+
 export async function closeupVelhoVislumbre(k) {
     const cu = openCloseup(k);
     cu.layer([k.rect(W, H), k.pos(0, 0), k.color(0, 0, 0)]);
     const rosto = cu.layer([k.sprite("closeup.velho.1"), k.pos(0, 0), k.opacity(0)]);
     k.tween(0, 0.85, 1.2, (v) => { rosto.opacity = v; });
-    // pisca devagar
-    rosto.onUpdate(() => {
-        const t = k.time() % 3.2;
-        rosto.sprite = t < 0.12 ? "closeup.velho.2" : "closeup.velho.1";
-    });
+    animarVelho(k, rosto);
     const sombra = cu.layer([k.rect(W, H), k.pos(0, 0), k.color(col(k, "#1a1220")), k.opacity(0.35)]);
     sombra.onUpdate(() => { sombra.opacity = 0.3 + 0.1 * Math.sin(k.time() * 2); });
     sfx.scare();
@@ -368,11 +373,15 @@ export async function finalCabana(k) {
     });
     luz.mirar(k.vec2(330, 205));
     await wait(k, 0.4);
-    sfx.giggle();
-    await sayChain(k, [
-        ["Você", "O carrinho vermelho do Oliver. Ele nunca larga esse carrinho."],
-        ["Cabana", "Uma risadinha. Igualzinha à dele. Vem de trás de você."],
+    // O carrinho menor já está pintado no chão da cabana.
+    const fundo = cu.layer([k.rect(W, H), k.pos(0, 0), k.color(col(k, "ink")), k.z(11)]);
+    fundo.add([
+        k.sprite("detalhe.item.carrinho_oliver"), k.pos(W / 2, 138), k.anchor("center"), k.scale(2),
     ]);
+    await say(k, "Você", "O carrinho vermelho do Oliver. Ele nunca larga esse carrinho.");
+    fundo.destroy();
+    sfx.giggle();
+    await say(k, "Cabana", "Uma risadinha. Igualzinha à dele. Vem de trás de você.");
     gameState.inventory.includes("carrinho_oliver") || gameState.inventory.push("carrinho_oliver");
     sfx.pickup();
 
@@ -384,9 +393,16 @@ export async function finalCabana(k) {
     flashScreen(k, 255, 255, 255, 0.5, 0.12);
     shakeCamera(k, 4, 0.35);
     rosto.opacity = 1;
+    const respiracao = animarVelho(k, rosto);
     luz.mirar(k.vec2(380, 140));
     luz.pos = k.vec2(380, 140);
-    tweenPos(k, mao, k.vec2(400, 150), 3.5, k.easings.easeOutSine);
+    const alcance = k.time();
+    mao.onUpdate(() => {
+        const t = k.time() - alcance;
+        const progresso = k.easings.easeOutSine(Math.min(1, t / 3.5));
+        mao.pos.x = Math.round(420 - 20 * progresso + Math.sin(t * 17) * progresso);
+        mao.pos.y = Math.round(H + 10 - (H - 140) * progresso);
+    });
     await wait(k, 0.6);
     await say(k, "Velho", "Meni... no...");
     const escolha = await ask(k, "Você", "A mão dele vem na sua direção.", [
@@ -396,6 +412,7 @@ export async function finalCabana(k) {
     if (escolha === "gritar") await say(k, "Você", "MÃÃÃE! A voz sai fina. Ninguém ouve. Você corre.");
 
     // o lapso: o velho corre atrás, e a fala dele chega quebrada
+    respiracao.cancel();
     rosto.sprite = "closeup.velho.3";
     shakeCamera(k, 6, 0.6);
     sfx.scare();

@@ -1,14 +1,14 @@
 // 1994 · Quarto dos meninos. O capítulo começa aqui, no aniversário do Oliver.
 
+import { examinar } from "../../../systems/examesInfancia.js";
 import { escondeEsconde, closeupBau, closeupJanela, closeupCalendario } from "../../../systems/infancia.js";
 import { talvezMontarLanterna } from "./comum.js";
-import { animCalendario, animGuardaRoupa, animBau, ceuComNuvens } from "../../../systems/animInfancia.js";
+import { animBeliche, animCalendario, animGuardaRoupa, animBau } from "../../../systems/animInfancia.js";
 
 export const quartoMenino = {
     id: "quarto_menino",
     name: "Quarto",
     width: 1280,
-    ambient: (k, h) => ceuComNuvens(k, h, { nuvens: 5, altura: 110 }),
 
     // A primeira vez: o Oliver propõe o esconde-esconde e você decide se espia.
     async onEnter(ctx) {
@@ -20,20 +20,18 @@ export const quartoMenino = {
     entities: [
         {
             id: "beliche", label: "Beliche",
+            anim: animBeliche,
             x: 160, y: 190, w: 200, h: 236,
             actions: ["Examinar", "Procurar"],
             on: {
-                Examinar: [
+                Examinar: (ctx) => examinar(ctx, "beliche", [
                     ["Beliche", "A cama de cima é do Oliver. Ele ganhou a de cima porque é o mais novo, e o mais novo sempre ganha tudo."],
                     ["Beliche", "O ursinho dele está lá em cima, de olho na porta."],
-                ],
-                Procurar(ctx) {
-                    ctx.sfx.giggle();
-                    return [
-                        ["Você", "Você se abaixa e olha embaixo da cama. Só poeira e uma meia perdida."],
-                        ["Quarto", "Mas uma risadinha soa bem perto. Como se ele estivesse aqui, no quarto."],
-                    ];
-                },
+                ]),
+                Procurar: (ctx) => examinar(ctx, "cama", [
+                    ["Você", "Você se abaixa e olha embaixo da cama. Só poeira e uma meia perdida."],
+                    ["Quarto", "Mas uma risadinha soa bem perto. Como se ele estivesse aqui, no quarto."],
+                ]),
             },
         },
         {
@@ -44,7 +42,7 @@ export const quartoMenino = {
             on: { Examinar: (ctx) => closeupCalendario(ctx.k) },
         },
         {
-            id: "janela", label: "Janela", hotspot: true,
+            id: "janela", label: "Janela", hotspot: true, sprite: null,
             x: 440, y: 128, w: 136, h: 128,
             actions: ["Examinar"],
             on: { Examinar: (ctx) => closeupJanela(ctx.k) },
@@ -64,8 +62,8 @@ export const quartoMenino = {
             },
         },
         {
-            id: "porta", label: "Porta", hotspot: true,
-            x: 640 + 124, y: 185, w: 104, h: 186,
+            id: "porta", label: "Porta", hotspot: true, sprite: null,
+            x: 640 + 124, y: 180, w: 124, h: 224,
             actions: ["Usar"],
             exit: {
                 to: "sala_1994",
@@ -80,21 +78,18 @@ export const quartoMenino = {
             initial: "normal",
             actions: ["Examinar", "Procurar"],
             on: {
-                async Examinar(ctx) {
-                    if (ctx.count() === 1) return "O guarda-roupa grande. No espelho da porta, você e o pijama de foguete que você se recusa a tirar.";
-                    ctx.setState("reflexo");
-                    ctx.sfx.scare();
-                    await new Promise((r) => ctx.k.wait(0.35, r));
-                    ctx.setState("normal");
-                    return [
-                        ["Espelho", "Por um instante o reflexo não era você. Era um homem alto, cansado."],
-                        ["Espelho", "Tinha os seus olhos."],
-                    ];
+                Examinar(ctx) {
+                    const primeira = ctx.count() === 1;
+                    const texto = primeira
+                        ? "O guarda-roupa grande. No espelho da porta, você e o pijama de foguete que você se recusa a tirar."
+                        : [
+                            ["Espelho", "Por um instante o reflexo não era você. Era um homem alto, cansado."],
+                            ["Espelho", "Tinha os seus olhos."],
+                        ];
+                    return examinar(ctx, "espelho", texto, { animar: !primeira });
                 },
-                Procurar(ctx) {
-                    ctx.sfx.giggle();
-                    return "Você abre a porta de uma vez: \"Achei!\". Só casacos. A risadinha agora parece vir lá de baixo.";
-                },
+                Procurar: (ctx) => examinar(ctx, "casacos",
+                    'Você abre a porta de uma vez. "Achei!" Só casacos. A risadinha agora parece vir lá de baixo.'),
             },
         },
     ],

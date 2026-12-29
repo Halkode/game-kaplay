@@ -3,6 +3,7 @@
 // mexe só em baseAngle/baseScale ou adiciona filhos com a tag "visual".
 
 import { gameState } from "../core/state.js";
+import { ponteiros, oscilacao } from "./relogio.js";
 import { sfx } from "./sfx.js";
 
 const rad = (g) => (g * Math.PI) / 180;
@@ -14,6 +15,25 @@ function filho(k, visual, entity, comps, x, y) {
 }
 
 // ── Quarto ───────────────────────────────────────────────────────────────────
+
+// Partículas locais à ilustração ou ao móvel. Somem junto com o pai.
+export function poeira(k, pai, x, y, w, h) {
+    for (let i = 0; i < 10; i++) {
+        const px = k.rand(0, w);
+        const fase = k.rand(0, 1);
+        const ponto = pai.add([k.rect(1, 1), k.pos(0, 0), k.color(255, 225, 167), k.opacity(0)]);
+        ponto.onUpdate(() => {
+            const t = (k.time() * (0.07 + i * 0.004) + fase) % 1;
+            ponto.pos.x = Math.round(x + px + 3 * Math.sin(t * 9 + i));
+            ponto.pos.y = Math.round(y + h * t);
+            ponto.opacity = 0.72 * Math.sin(t * Math.PI);
+        });
+    }
+}
+
+export function animBeliche(k, visual) {
+    poeira(k, visual, -72, -217, 155, 155);
+}
 
 export function animCalendario(k, visual, { entity }) {
     // folha pendurada no prego: balança de leve, como se tivesse vento da janela
@@ -27,18 +47,17 @@ export function animCalendario(k, visual, { entity }) {
 
 export function animGuardaRoupa(k, visual, { entity, state }) {
     // brilho que passa pelo espelho de tempos em tempos
-    const brilho = filho(k, visual, entity, [k.rect(5, 170), k.color(255, 255, 255), k.opacity(0)], 90, 28);
-    const fino = filho(k, visual, entity, [k.rect(2, 170), k.color(255, 255, 255), k.opacity(0)], 98, 28);
+    const brilho = filho(k, visual, entity, [k.rect(5, 154), k.color(255, 255, 255), k.opacity(0)], 90, 28);
+    const fino = filho(k, visual, entity, [k.rect(2, 154), k.color(255, 255, 255), k.opacity(0)], 98, 28);
     let proximo = k.time() + k.rand(1.5, 4);
     brilho.onUpdate(() => {
         const t = k.time() - proximo;
         if (t > 1.2) { proximo = k.time() + k.rand(4, 8); return; }
         if (t < 0) { brilho.opacity = 0; fino.opacity = 0; return; }
-        const x = 88 + t / 1.2 * 52;
+        const x = 89 + Math.round(t / 1.2 * 34);
         brilho.pos.x = x - entity.w / 2; fino.pos.x = x + 8 - entity.w / 2;
         const op = state === "reflexo" ? 0 : 0.28 * Math.sin((t / 1.2) * Math.PI);
         brilho.opacity = op; fino.opacity = op * 0.7;
-        brilho.hidden = fino.hidden = x > 134;
     });
 }
 
@@ -57,27 +76,27 @@ export function animBau(k, visual, { state }) {
 
 export function animRelogio(k, visual, { entity }) {
     // ponteiros pela hora do jogo e pêndulo de verdade (tique a cada meia oscilação)
-    const cx = 38, cy = 36;
+    const cx = 38, cy = 43;
     const horas = filho(k, visual, entity, [k.rect(2, 10), k.anchor("bot"), k.rotate(0), k.color(k.Color.fromHex("#1a1220"))], cx, cy);
     const minutos = filho(k, visual, entity, [k.rect(2, 15), k.anchor("bot"), k.rotate(0), k.color(k.Color.fromHex("#1a1220"))], cx, cy);
     const segundos = filho(k, visual, entity, [k.rect(1, 16), k.anchor("bot"), k.rotate(0), k.color(k.Color.fromHex("#b5442a"))], cx, cy);
     filho(k, visual, entity, [k.circle(2), k.anchor("center"), k.color(k.Color.fromHex("#e8c070"))], cx, cy);
-    const pend = filho(k, visual, entity, [k.sprite("anim.relogio.pendulo"), k.anchor("top"), k.rotate(0), k.z(-1)], 37, 78);
+    const pend = filho(k, visual, entity, [k.sprite("anim.relogio.pendulo"), k.anchor("top"), k.rotate(0)], 38, 83);
     visual.onUpdate(() => {
         const t = k.time();
         // um vai-e-vem a cada 2 s; perto do fim do capítulo o pêndulo fica mais lento
-        const lento = gameState.flags?.["relogio_lento"] ? 0.6 : 1;
-        const fase = Math.sin(t * Math.PI * lento);
-        pend.angle = 9 * fase;
+        const lento = gameState.flags?.["relogio_lento"];
+        const { posicao, sentido } = oscilacao(t, lento);
+        pend.angle = 6 * posicao;
         // tique no fim de cada balanço (só enquanto nada cobre a sala)
-        const lado = Math.sign(Math.cos(t * Math.PI * lento));
+        const lado = sentido;
         if (lado !== visual.ladoAnterior) {
             visual.ladoAnterior = lado;
-            if (!gameState.mudo) sfx.relogio(lado > 0);
+            if (!gameState.mudo && !k.get("closeup").length) sfx.relogio(lado > 0);
         }
-        const min = (gameState.time ?? 930) + (t % 60) / 60;
-        minutos.angle = (min % 60) * 6;
-        horas.angle = ((min / 60) % 12) * 30;
+        const { hora, minuto } = ponteiros(gameState.time);
+        minutos.angle = minuto;
+        horas.angle = hora;
         segundos.angle = Math.floor(t) * 6;
     });
 }
@@ -111,12 +130,12 @@ export function animTv(k, visual, { entity, state }) {
 export function animArvore(k, visual, { entity, root }) {
     // o tronco fica parado; a copa (outra camada) mexe de pixel em pixel com o
     // vento, o balanço vazio vai e volta sozinho, e folhas caem
-    const balanco = filho(k, visual, entity, [k.sprite("anim.balanco"), k.anchor("top"), k.rotate(0)], 185, 176);
+    const balanco = filho(k, visual, entity, [k.sprite("anim.balanco"), k.anchor("top"), k.rotate(0)], 185, 168);
     const copa = filho(k, visual, entity, [k.sprite("anim.arvore.copa")], 0, 0);
     const copaX = copa.pos.x, copaY = copa.pos.y;
     visual.onUpdate(() => {
         const t = k.time();
-        balanco.angle = 7 * Math.sin(t * 1.25);
+        balanco.angle = 5 * Math.sin(t * 1.25);
         copa.pos.x = copaX + Math.round(1.3 * Math.sin(t * 0.9) + 0.6 * Math.sin(t * 2.3));
         copa.pos.y = copaY + Math.round(0.6 * Math.sin(t * 1.7 + 1));
     });
@@ -148,7 +167,7 @@ export function animCabana(k, visual, { entity, root, state }) {
     // devagar, e às vezes ela puxa o ar e cai poeira do telhado
     let puxao = -99;
     const escuro = state === "aberta" ? null
-        : filho(k, visual, entity, [k.sprite("anim.cabana.escuro"), k.opacity(0.5)], 86, 106);
+        : filho(k, visual, entity, [k.sprite("anim.cabana.escuro"), k.opacity(0.5)], 92, 96);
     visual.onUpdate(() => {
         const t = k.time();
         if (Math.random() < k.dt() / 9) {
@@ -188,7 +207,7 @@ export function animVelho(k, visual) {
 
 export function animVaral(k, visual, { entity }) {
     // cada peça presa no varal balança com o vento, cada uma no seu tempo
-    const pecas = [[6, 30], [48, 26], [86, 34], [132, 30]];
+    const pecas = [[5, 28], [40, 42], [89, 32], [128, 46]];
     const objs = pecas.map(([x, w], n) =>
         filho(k, visual, entity, [k.sprite(`anim.roupa.${n + 1}`), k.anchor("top"), k.rotate(0), k.scale(1)], x + w / 2, 0));
     visual.onUpdate(() => {

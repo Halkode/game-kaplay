@@ -7,8 +7,16 @@
   com a paleta do jogo e ajustados em `tools/arte/cenas.py`. Originais em
   `tools/arte/fontes/`. Uso conforme os termos do PixelLab
   (https://pixellab.ai/termsofservice).
-- **Capítulo da infância (casa de 1994, quintal, cabana e todos os close-ups):**
-  desenhados por código em `tools/arte/infancia.py`, feitos para este projeto.
+- A foto, o relógio, os móveis do quarto, a vista da janela e o quintal de 1994 combinam
+  a base de `tools/arte/infancia.py` com ilustrações geradas no ChatGPT.
+  O piso, o gramado e a trilha usam as texturas Wood Planks 08, Grass 01 Simple
+  e Dirt Pebbles 01 do pacote 256x256 Pixel Textures fornecido por Rafael.
+  A licença do pacote permite o uso e a modificação no projeto.
+- As ilustrações de exame de 1994, exceto a cabana, foram geradas com o ChatGPT a partir
+  das referências do projeto e convertidas para a paleta de `art/infancia.hex`.
+- A fachada, a foto e o exame da porta partem de `art/fontes/cabana.png`.
+  Rode `node scripts/art/cabana.mjs` para atualizar as vistas, inclusive a do
+  menu quando a camada de luar estiver presente.
 - **Tela inicial (céu estrelado, casa, cabana) e foto da introdução:** desenhados por
   código em `tools/arte/menu.py`, feitos para este projeto.
 - **Velho (rosto do close-up, mão e corpo no quintal):** gerados no PixelLab

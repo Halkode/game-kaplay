@@ -25,7 +25,7 @@ export function introScene(k) {
 
         // ── A foto, com a borda gasta, entrando devagar ──
         const foto = k.add([k.sprite("intro.foto"), k.pos(W / 2, 128), k.anchor("center"), k.rotate(-4), k.opacity(0), k.fixed(), k.z(2), "tela"]);
-        const sombraFoto = k.add([k.rect(222, 162), k.pos(W / 2 + 5, 133), k.anchor("center"), k.rotate(-4), k.color(0, 0, 0), k.opacity(0), k.fixed(), k.z(1), "tela"]);
+        const sombraFoto = k.add([k.rect(310, 226), k.pos(W / 2 + 5, 133), k.anchor("center"), k.rotate(-4), k.color(0, 0, 0), k.opacity(0), k.fixed(), k.z(1), "tela"]);
         const t0 = k.time();
         foto.onUpdate(() => {
             const t = k.time() - t0;
